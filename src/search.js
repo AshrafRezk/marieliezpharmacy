@@ -1,5 +1,5 @@
 import { isKnownIngredientQuery } from './data/product-enrichment.js'
-import { ARABIC_VARIANTS, SEARCH_ALIASES } from './data/search-aliases.js'
+import { ARABIC_VARIANTS, FRENCH_ALIASES, SEARCH_ALIASES } from './data/search-aliases.js'
 
 const DIACRITICS = /[\u064B-\u065F\u0670]/g
 
@@ -62,6 +62,10 @@ export function expandQuery(query) {
       all.add(nk)
       vals.forEach((x) => all.add(normalizeText(x)))
     }
+  }
+
+  for (const [key, vals] of Object.entries(FRENCH_ALIASES)) {
+    if (` ${raw} `.includes(` ${key} `)) vals.forEach((x) => all.add(x))
   }
 
   for (const token of tokenize(raw)) {

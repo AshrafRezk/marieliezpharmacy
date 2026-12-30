@@ -2,7 +2,8 @@
  * Static landing pages, written into the build output after `vite build`.
  * Search engines and AI assistants mostly don't run JavaScript, so the catalog
  * needs plain HTML: /p/<product>/, /c/<category>/, /shop/<topic>/, /brand/<brand>/,
- * /pharmacy/<area>/ and /trending/, with Arabic versions of the hub pages under /ar/.
+ * /pharmacy/<area>/ and /trending/, with Arabic and French versions of the hub pages
+ * under /ar/ and /fr/.
  * Also writes 404.html, sitemap.xml, llms.txt and llms-full.txt.
  *
  * Usage: node scripts/build-pages.mjs [outDir]
@@ -13,6 +14,7 @@ import { fileURLToPath } from 'node:url'
 import { buildWhatsAppUrl, getBranchPhones, haversineKm, mapsLocationUrl } from '../src/config.js'
 import { compounds } from '../src/data/compounds.js'
 import { SEASONS, seasonItems } from '../src/data/seasons.js'
+import { FR_STRINGS } from '../src/data/strings-fr.js'
 import {
   COLLECTIONS,
   REQUEST_ITEMS,
@@ -50,15 +52,22 @@ const slugify = (name) => name.toLowerCase().replace(/&/g, 'and').replace(/['.]/
 
 /* -- Copy shared by every page, per language -- */
 
+const LANGS = ['en', 'ar', 'fr']
+const LANG_NAMES = { en: 'English', ar: 'العربية', fr: 'Français' }
+const PREFIX = { en: '', ar: '/ar', fr: '/fr' }
+
 const T = {
   en: {
     home: '/',
+    crumbs: 'Breadcrumb',
+    languages: 'Languages',
+    call: 'Call',
+    directions: 'Directions',
     shop: 'Shop',
     brandName: 'Marieliez Pharmacy',
     search: 'Search products',
     searchBtn: 'Search',
     add: 'Add to cart',
-    other: 'العربية',
     order: 'Order on WhatsApp',
     promise: '24/7 delivery in New Cairo, Nasr City and El Katameya. Pay cash, card or InstaPay.',
     steps: [
@@ -80,12 +89,15 @@ const T = {
   },
   ar: {
     home: '/ar/',
+    crumbs: 'مسار الصفحة',
+    languages: 'اللغات',
+    call: 'اتصل',
+    directions: 'الاتجاهات',
     shop: 'المتجر',
     brandName: 'صيدلية ماريليز',
     search: 'دوّر على منتج',
     searchBtn: 'بحث',
     add: 'ضيف للسلة',
-    other: 'English',
     order: 'اطلب على واتساب',
     promise: 'توصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية. ادفع كاش أو فيزا أو إنستاباي.',
     steps: [
@@ -105,13 +117,43 @@ const T = {
     range: (a, b) => `من حوالي ${a.toLocaleString('ar-EG')} لـ ${b.toLocaleString('ar-EG')} جنيه`,
     hello: 'أهلاً صيدلية ماريليز، عايز أطلب.',
   },
+  fr: {
+    home: '/fr/',
+    crumbs: 'Fil d’Ariane',
+    languages: 'Langues',
+    call: 'Appeler',
+    directions: 'Itinéraire',
+    shop: 'Boutique',
+    brandName: 'Marieliez Pharmacy',
+    search: 'Rechercher un produit',
+    searchBtn: 'Rechercher',
+    add: 'Ajouter au panier',
+    order: 'Commander sur WhatsApp',
+    promise: 'Livraison 24h/24 à New Cairo, Nasr City et El Katameya. Payez en espèces, par carte ou avec InstaPay.',
+    steps: [
+      'Ajoutez ce qu’il vous faut au panier.',
+      'Indiquez votre nom, votre adresse et votre mode de paiement.',
+      'Envoyez le tout sur WhatsApp. Nous confirmons le prix et la livraison avant tout paiement.',
+    ],
+    stepsTitle: 'Comment commander',
+    note: `Prix approximatifs, vérifiés le ${checkedOn('fr-FR')}, hors livraison. Nous confirmons le prix final et la disponibilité sur WhatsApp.`,
+    medicine: 'Parlez à notre pharmacien avant de prendre un médicament ; certains nécessitent une ordonnance.',
+    topics: 'Acheter par thème',
+    areas: 'Nos pharmacies',
+    trending: 'Produits tendance',
+    brands: 'Toutes les marques',
+    built: ['Créé par', 'partenaire Salesforce depuis 2016.', 'Vous voulez une boutique comme celle-ci ?'],
+    money: (n) => `${Number(n).toLocaleString('fr-FR')} EGP`,
+    range: (a, b) => `d’environ ${a.toLocaleString('fr-FR')} à ${b.toLocaleString('fr-FR')} EGP`,
+    hello: 'Bonjour Marieliez Pharmacy, je voudrais passer une commande.',
+  },
 }
 
 const range = (list, lang = 'en') => {
   const prices = list.map((p) => p.price)
   return T[lang].range(Math.min(...prices), Math.max(...prices))
 }
-const storeUrl = (lang, query) => `/?${lang === 'ar' ? 'lang=ar&' : ''}${query}`
+const storeUrl = (lang, query) => `/?${lang === 'en' ? '' : `lang=${lang}&`}${query}`
 
 /** One page per slug; the catalog repeats a couple of products. */
 const pageProducts = new Map()
@@ -131,13 +173,13 @@ const brands = BRANDS.map(([name, ar, match, topic]) => {
 })
 for (const b of brands) if (b.list.length < 3) throw new Error(`Brand ${b.name}: only ${b.list.length} products`)
 const brandHref = (b, lang = 'en') =>
-  `${lang === 'ar' ? '/ar' : ''}${b.topic ? `/shop/${b.topic}/` : `/brand/${b.slug}/`}`
+  `${PREFIX[lang]}${b.topic ? `/shop/${b.topic}/` : `/brand/${b.slug}/`}`
 const brandOf = new Map(brands.flatMap((b) => b.list.map((p) => [p.slug, b])))
 
 /* -- Page shell -- */
 
 const urls = [`${SITE_URL}/`]
-const alternates = (en) => ({ en, ar: en === '/' ? '/ar/' : `/ar${en}` })
+const alternates = (en) => Object.fromEntries(LANGS.map((lang) => [lang, PREFIX[lang] + en]))
 
 function crumbs(trail) {
   return {
@@ -151,19 +193,21 @@ function crumbs(trail) {
   }
 }
 
-/** `alt` ({en, ar} paths) is set only when the page exists in both languages. */
+/** `alt` ({en, ar, fr} paths) is set only when the page exists in every language. */
 function writePage(path, { lang = 'en', alt, title, description, image, trail, graph = [], body, file }) {
   const t = T[lang]
   const url = SITE_URL + path
   if (!file) urls.push(url)
   const topics = COLLECTIONS.map(
     (c) =>
-      `<a href="${lang === 'ar' ? '/ar' : ''}/shop/${c.slug}/">${esc(lang === 'ar' ? c.ar : c.title.split(':')[0])}</a>`,
+      `<a href="${PREFIX[lang]}/shop/${c.slug}/">${esc((lang === 'en' ? c.title : c[lang]).split(':')[0].trim())}</a>`,
   )
   const areas = BRANCHES.map(
-    (b) => `<a href="${lang === 'ar' ? '/ar' : ''}/pharmacy/${b.path}/">${esc(b[lang].area)}</a>`,
+    (b) => `<a href="${PREFIX[lang]}/pharmacy/${b.path}/">${esc(b[lang].area)}</a>`,
   )
-  const otherLang = alt ? alt[lang === 'ar' ? 'en' : 'ar'] : T[lang === 'ar' ? 'en' : 'ar'].home
+  const otherLangs = LANGS.filter((l) => l !== lang).map(
+    (l) => `<a href="${alt ? alt[l] : T[l].home}" lang="${l}" hreflang="${l}">${LANG_NAMES[l]}</a>`,
+  )
   const html = `<!doctype html>
 <html lang="${lang}"${lang === 'ar' ? ' dir="rtl"' : ''}>
 <head>
@@ -179,9 +223,9 @@ ${
 }
 ${
   alt
-    ? `<link rel="alternate" hreflang="en" href="${SITE_URL}${alt.en}">
-<link rel="alternate" hreflang="ar" href="${SITE_URL}${alt.ar}">
-<link rel="alternate" hreflang="x-default" href="${SITE_URL}${alt.en}">`
+    ? [...LANGS.map((l) => [l, alt[l]]), ['x-default', alt.en]]
+        .map(([l, href]) => `<link rel="alternate" hreflang="${l}" href="${SITE_URL}${href}">`)
+        .join('\n')
     : ''
 }
 <meta property="og:type" content="website">
@@ -199,13 +243,13 @@ ${trail ? `<script type="application/ld+json">${json({ '@context': 'https://sche
 <p class="promise">${t.promise}</p>
 <header>
 <a class="brand" href="${t.home}"><img src="/pwa-192.png" alt="" width="36" height="36">${t.brandName}</a>
-<form action="/" role="search">${lang === 'ar' ? '<input type="hidden" name="lang" value="ar">' : ''}<input type="search" name="q" aria-label="${t.search}" placeholder="${t.search}"><button>${t.searchBtn}</button></form>
-<a class="lang" href="${otherLang}" lang="${lang === 'ar' ? 'en' : 'ar'}">${t.other}</a>
+<form action="/" role="search">${lang === 'en' ? '' : `<input type="hidden" name="lang" value="${lang}">`}<input type="search" name="q" aria-label="${t.search}" placeholder="${t.search}"><button>${t.searchBtn}</button></form>
+<nav class="lang" aria-label="${t.languages}">${otherLangs.join('')}</nav>
 </header>
 <main>
 ${
   trail
-    ? `<nav class="crumbs" aria-label="${lang === 'ar' ? 'مسار الصفحة' : 'Breadcrumb'}">${trail
+    ? `<nav class="crumbs" aria-label="${t.crumbs}">${trail
         .map(([name, href], i) => (i < trail.length - 1 ? `<a href="${esc(href)}">${esc(name)}</a>` : `<span>${esc(name)}</span>`))
         .join(' / ')}</nav>`
     : ''
@@ -214,7 +258,7 @@ ${body}
 </main>
 <footer>
 <nav aria-label="${t.areas}"><strong>${t.areas}</strong>${areas.join('')}</nav>
-<nav aria-label="${t.topics}"><strong>${t.topics}</strong>${lang === 'en' ? `<a href="/trending/">${t.trending}</a>` : ''}${topics.join('')}<a href="${lang === 'ar' ? '/ar' : ''}/brand/">${t.brands}</a></nav>
+<nav aria-label="${t.topics}"><strong>${t.topics}</strong>${lang === 'en' ? `<a href="/trending/">${t.trending}</a>` : ''}${topics.join('')}<a href="${PREFIX[lang]}/brand/">${t.brands}</a></nav>
 <p>${t.brandName}: <a href="https://wa.me/201121111600" dir="ltr">+20 112 111 1600</a></p>
 <p class="built">${t.built[0]} <a href="${esc(cloudastickUrl('product_pages'))}">Cloudastick Systems</a>${lang === 'ar' ? '،' : ','} ${t.built[1]} <a href="${esc(cloudastickUrl('product_pages', 'contact'))}">${t.built[2]}</a></p>
 </footer>
@@ -267,11 +311,12 @@ const faq = (items) => ({
   },
 })
 
-/** A product list page in English and Arabic. */
-function writeList(path, list, { en, ar, trailEn = [], trailAr = [], image, medicine }) {
+/** A product list page in every language. `trail`: language → extra breadcrumb. */
+function writeList(path, list, { trail, image, medicine, ...copies }) {
   const alt = alternates(path)
-  for (const [lang, copy, middle] of [['en', en, trailEn], ['ar', ar, trailAr]]) {
+  for (const lang of LANGS) {
     const t = T[lang]
+    const copy = copies[lang]
     const warn = medicine || list.some(isPharmacistOnly) ? ` ${t.medicine}` : ''
     writePage(alt[lang], {
       lang,
@@ -279,7 +324,7 @@ function writeList(path, list, { en, ar, trailEn = [], trailAr = [], image, medi
       title: copy.title,
       description: copy.description || copy.intro,
       image: image || list.find((p) => p.image)?.image,
-      trail: [[t.shop, t.home], ...middle, [copy.title, alt[lang]]],
+      trail: [[t.shop, t.home], ...(trail ? [trail[lang]] : []), [copy.title, alt[lang]]],
       graph: [itemList(list)],
       body: `<h1>${esc(copy.title)}</h1>
 <p class="intro">${esc(copy.intro + warn)}</p>${priceNote(lang)}${grid(list, lang)}${steps(lang)}`,
@@ -288,6 +333,7 @@ function writeList(path, list, { en, ar, trailEn = [], trailAr = [], image, medi
 }
 const arCount = (n) => n.toLocaleString('ar-EG')
 const arOrder = 'ضيف للسلة وابعت الطلب على واتساب، والتوصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية.'
+const frOrder = 'Ajoutez au panier et envoyez la commande sur WhatsApp : livraison 24h/24 à New Cairo, Nasr City et El Katameya.'
 
 /* -- Products -- */
 
@@ -354,6 +400,7 @@ ${medicine ? `<p class="medicine">Speak to our pharmacist before using this medi
 <p>${esc(answer)} Add it to your cart with anything else you need, then send one WhatsApp message.</p>
 <ul class="facts">${facts.map((f) => `<li>${f}</li>`).join('')}</ul>
 <p lang="ar" dir="rtl" class="ar">سعر ${brand ? `${esc(brand.ar)} ` : ''}<bdi>${esc(p.title)}</bdi> في مصر حوالي ${T.ar.money(p.price)} في صيدلية ماريليز. اطلبه على واتساب، والتوصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية.</p>
+<p lang="fr">En Égypte, <bdi>${esc(p.title)}</bdi> coûte environ ${T.fr.money(p.price)} chez Marieliez Pharmacy au Caire. Commandez sur WhatsApp, livraison 24h/24.</p>
 ${priceNote()}</div></article>
 ${similar.length ? `<h2>Similar products</h2>${grid(similar)}` : ''}`,
   })
@@ -362,10 +409,10 @@ ${similar.length ? `<h2>Similar products</h2>${grid(similar)}` : ''}`,
 /* -- Categories -- */
 
 const categories = catalog.categories
-  .map((c) => ({ ...c, ar: CATEGORY_AR[c.slug], list: products.filter((p) => p.categorySlug === c.slug) }))
+  .map((c) => ({ ...c, en: c.name, ar: CATEGORY_AR[c.slug], fr: FR_STRINGS[`cat.${c.slug}`], list: products.filter((p) => p.categorySlug === c.slug) }))
   .filter((c) => c.list.length)
 for (const c of categories) {
-  if (!c.ar) throw new Error(`No Arabic name for category ${c.slug}`)
+  if (!c.ar || !c.fr) throw new Error(`Category ${c.slug} needs an Arabic and a French name`)
   const n = c.list.length
   writeList(`/c/${c.slug}/`, c.list, {
     medicine: c.slug === 'medicines',
@@ -376,6 +423,10 @@ for (const c of categories) {
     ar: {
       title: `أسعار ${c.ar} في مصر`,
       intro: `${arCount(n)} منتج، ${range(c.list, 'ar')}. ${arOrder}`,
+    },
+    fr: {
+      title: `${c.fr} : produits et prix en Égypte`,
+      intro: `${n} produits, ${range(c.list, 'fr')}. ${frOrder}`,
     },
   })
 }
@@ -391,6 +442,7 @@ for (const c of COLLECTIONS) {
   writeList(path, list, {
     en: { title: c.title, intro: `${c.intro} We list ${list.length} products, ${range(list)}.` },
     ar: { title: c.ar, intro: `${arCount(list.length)} منتج، ${range(list, 'ar')}. ${arOrder}` },
+    fr: { title: c.fr, intro: `${list.length} produits, ${range(list, 'fr')}. ${frOrder}` },
   })
 }
 
@@ -408,6 +460,7 @@ for (const s of SEASONS) {
   writeList(path, list, {
     en: { title, intro: `${s.lead.en} ${list.length} products, ${range(list)}.` },
     ar: { title: s.shelf.ar, intro: `${s.lead.ar} ${arCount(list.length)} منتج، ${range(list, 'ar')}. ${arOrder}` },
+    fr: { title: `${s.shelf.fr} en Égypte`, intro: `${s.lead.fr} ${list.length} produits, ${range(list, 'fr')}. ${frOrder}` },
   })
 }
 
@@ -417,8 +470,7 @@ for (const b of brands) {
   if (b.topic) continue
   const n = b.list.length
   writeList(brandHref(b), b.list, {
-    trailEn: [['Brands', '/brand/']],
-    trailAr: [['الماركات', '/ar/brand/']],
+    trail: { en: ['Brands', '/brand/'], ar: ['الماركات', '/ar/brand/'], fr: ['Marques', '/fr/brand/'] },
     en: {
       title: `${b.name} prices in Egypt`,
       intro: `${n} ${b.name} products at Marieliez Pharmacy, Cairo, ${range(b.list)}. Add what you need to the cart and send it on WhatsApp for 24/7 delivery.`,
@@ -427,25 +479,31 @@ for (const b of brands) {
       title: `أسعار منتجات ${b.ar} في مصر`,
       intro: `${arCount(n)} منتج من ${b.ar} (${b.name}) في صيدلية ماريليز، ${range(b.list, 'ar')}. ${arOrder}`,
     },
+    fr: {
+      title: `${b.name} en Égypte : produits et prix`,
+      intro: `${n} produits ${b.name} chez Marieliez Pharmacy au Caire, ${range(b.list, 'fr')}. ${frOrder}`,
+    },
   })
 }
-for (const lang of ['en', 'ar']) {
+const brandIndex = {
+  en: ['Brands we deliver in Cairo', 'Pick a brand to see its products and approximate prices in Egyptian pounds.'],
+  ar: ['أسعار الماركات في صيدلية ماريليز', `اختار الماركة وشوف الأسعار. ${arOrder}`],
+  fr: ['Les marques livrées au Caire', `Choisissez une marque pour voir ses produits et leurs prix. ${frOrder}`],
+}
+for (const lang of LANGS) {
   const alt = alternates('/brand/')
-  const title = lang === 'ar' ? 'أسعار الماركات في صيدلية ماريليز' : 'Brands we deliver in Cairo'
-  const intro =
-    lang === 'ar'
-      ? `اختار الماركة وشوف الأسعار. ${arOrder}`
-      : 'Pick a brand to see its products and approximate prices in Egyptian pounds.'
+  const [title, intro] = brandIndex[lang]
+  const ar = lang === 'ar'
   writePage(alt[lang], {
     lang,
     alt,
     title,
-    description: `${intro} ${brands.slice(0, 8).map((b) => b[lang === 'ar' ? 'ar' : 'name']).join(lang === 'ar' ? '، ' : ', ')}.`,
+    description: `${intro} ${brands.slice(0, 8).map((b) => (ar ? b.ar : b.name)).join(ar ? '، ' : ', ')}.`,
     trail: [[T[lang].shop, T[lang].home], [title, alt[lang]]],
     body: `<h1>${title}</h1><p class="intro">${intro}</p>${linkList(
       [...brands]
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map((b) => [lang === 'ar' ? `${b.ar} (${b.name})` : b.name, brandHref(b, lang)]),
+        .map((b) => [ar ? `${b.ar} (${b.name})` : b.name, brandHref(b, lang)]),
     )}`,
   })
 }
@@ -481,7 +539,7 @@ const pharmacySchema = (b) => ({
 
 const contact = (b, lang) => {
   const phones = getBranchPhones(b.id)
-  return `<p class="actions"><a class="add" href="${esc(buildWhatsAppUrl(T[lang].hello, b.id))}">${T[lang].order}</a><a class="wa" href="${phones[0].tel}">${lang === 'ar' ? 'اتصل' : 'Call'} <bdi dir="ltr">${phones[0].display}</bdi></a><a class="wa" href="${esc(mapsLocationUrl(b.lat, b.lng))}">${lang === 'ar' ? 'الاتجاهات' : 'Directions'}</a></p>`
+  return `<p class="actions"><a class="add" href="${esc(buildWhatsAppUrl(T[lang].hello, b.id))}">${T[lang].order}</a><a class="wa" href="${phones[0].tel}">${T[lang].call} <bdi dir="ltr">${phones[0].display}</bdi></a><a class="wa" href="${esc(mapsLocationUrl(b.lat, b.lng))}">${T[lang].directions}</a></p>`
 }
 
 for (const b of BRANCHES) {
@@ -521,8 +579,24 @@ for (const b of BRANCHES) {
         ['أدفع إزاي؟', 'كاش عند الاستلام، أو بالفيزا على ماكينة المندوب، أو إنستاباي. اختار وإنت بتطلب، وإحنا بنأكد السعر على واتساب الأول.'],
       ],
     },
+    fr: {
+      title: `Pharmacie à ${b.fr.area} : livraison 24h/24`,
+      description: `Marieliez Pharmacy à ${b.fr.area} : ${b.fr.address}. Livraison 24h/24, ordonnances et plus de 2 300 produits. WhatsApp ou téléphone : ${phones[0]}.`,
+      intro: `Marieliez Pharmacy livre jour et nuit ${b.fr.around}. Commandez médicaments, soins de la peau, vitamines et produits pour bébé sur WhatsApp, ou envoyez la photo de votre ordonnance.`,
+      nearTitle: 'Résidences à proximité',
+      near: (c) => `${c.name} : à environ ${c.km.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km de la pharmacie`,
+      popular: 'Les plus demandés en ce moment',
+      more: 'Nos autres pharmacies',
+      faqTitle: 'Questions fréquentes',
+      faq: [
+        [`Y a-t-il une pharmacie qui livre 24h/24 à ${b.fr.area} ?`, `Oui. Marieliez Pharmacy livre 24h/24 et 7j/7 à ${b.fr.area}. WhatsApp ou téléphone : ${phones[0]}.`],
+        ['Où se trouve la pharmacie ?', `${b.fr.address}. Écrivez-nous avant de venir si vous cherchez un produit précis.`],
+        ['Puis-je commander avec une ordonnance ?', 'Oui. Envoyez la photo de l’ordonnance sur WhatsApp : un pharmacien vous répondra avec le prix et la livraison.'],
+        ['Comment payer ?', 'En espèces à la livraison, par carte au terminal du livreur ou avec InstaPay. Vous choisissez en commandant, et nous confirmons d’abord le prix sur WhatsApp.'],
+      ],
+    },
   }
-  for (const lang of ['en', 'ar']) {
+  for (const lang of LANGS) {
     const c = copy[lang]
     const questions = faq(c.faq)
     writePage(alt[lang], {
@@ -567,8 +641,18 @@ ${near.length ? `<h2>${c.nearTitle}</h2><ul class="facts">${near.map((n) => `<li
         ['لو الحالة مستعجلة؟', 'الطلبات العاجلة ليها أولوية. اتصل أو ابعت واتساب على +20 112 111 1600. وفي الطوارئ الطبية اتصل بالإسعاف 123.'],
       ],
     },
+    fr: {
+      title: 'Pharmacie avec livraison 24h/24 à New Cairo, Nasr City et El Katameya',
+      intro: 'Marieliez Pharmacy a trois pharmacies dans l’est du Caire et livre jour et nuit. Remplissez votre panier, envoyez-le sur WhatsApp, et un pharmacien confirme le prix et la livraison.',
+      faqTitle: 'Questions fréquentes',
+      faq: [
+        ['Quelle pharmacie livre la nuit à New Cairo et à Nasr City ?', 'Marieliez Pharmacy livre 24h/24 et 7j/7 à New Cairo (Tagamoa), Nasr City et El Katameya. WhatsApp ou téléphone : +20 112 111 1600.'],
+        ['Comment commander des médicaments en ligne au Caire ?', 'Ajoutez les produits au panier sur marieliezpharmacy.com et envoyez la commande sur WhatsApp, ou envoyez la photo de votre ordonnance au +20 112 111 1600.'],
+        ['Et si c’est urgent ?', 'Les commandes urgentes sont prioritaires. Appelez ou écrivez sur WhatsApp au +20 112 111 1600. En cas d’urgence médicale en Égypte, appelez l’ambulance au 123.'],
+      ],
+    },
   }
-  for (const lang of ['en', 'ar']) {
+  for (const lang of LANGS) {
     const c = copy[lang]
     const questions = faq(c.faq)
     writePage(alt[lang], {
@@ -586,23 +670,46 @@ ${steps(lang)}<h2>${c.faqTitle}</h2><div class="faq">${questions.html}</div>
   }
 }
 
-/* -- Arabic home -- */
+/* -- Arabic and French home -- */
 
-writePage('/ar/', {
-  lang: 'ar',
-  alt: alternates('/'),
-  title: 'صيدلية أونلاين بتوصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية',
-  description: 'أكتر من ٢٣٠٠ منتج: عناية بالبشرة وفيتامينات ومستلزمات أطفال وأدوية. املا السلة وابعت الطلب على واتساب، والتوصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية.',
-  trail: [['صيدلية ماريليز', '/ar/']],
-  graph: [itemList(trending)],
-  body: `<h1>صيدليتك لحد باب البيت</h1><p class="intro">أكتر من ٢٣٠٠ منتج. ضيف للسلة، ابعت على واتساب، والتوصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية.</p>
-<p class="actions"><a class="add" href="/?lang=ar">افتح المتجر</a><a class="wa" href="${esc(buildWhatsAppUrl(T.ar.hello))}">${T.ar.order}</a></p>
-<h2>الأقسام</h2>${linkList(categories.map((c) => [c.ar, `/ar/c/${c.slug}/`]))}
-<h2>${T.ar.trending}</h2>${grid(trending, 'ar')}${priceNote('ar')}
-${steps('ar')}
-<h2>ماركات مطلوبة</h2>${linkList(brands.map((b) => [b.ar, brandHref(b, 'ar')]))}
-<h2>${T.ar.areas}</h2>${linkList(BRANCHES.map((b) => [`${b.ar.area}: ${b.ar.address}`, `/ar/pharmacy/${b.path}/`]))}`,
-})
+const homes = {
+  ar: {
+    title: 'صيدلية أونلاين بتوصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية',
+    description: 'أكتر من ٢٣٠٠ منتج: عناية بالبشرة وفيتامينات ومستلزمات أطفال وأدوية. املا السلة وابعت الطلب على واتساب، والتوصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية.',
+    heading: 'صيدليتك لحد باب البيت',
+    intro: 'أكتر من ٢٣٠٠ منتج. ضيف للسلة، ابعت على واتساب، والتوصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية.',
+    open: 'افتح المتجر',
+    departments: 'الأقسام',
+    brands: 'ماركات مطلوبة',
+  },
+  fr: {
+    title: 'Pharmacie en ligne au Caire : livraison 24h/24 à New Cairo et Nasr City',
+    description: 'Plus de 2 300 produits : soins de la peau, vitamines, bébé et médicaments. Remplissez le panier et commandez sur WhatsApp, livraison 24h/24 à New Cairo, Nasr City et El Katameya.',
+    heading: 'Votre pharmacie, livrée chez vous',
+    intro: 'Plus de 2 300 produits. Ajoutez au panier, envoyez sur WhatsApp et recevez votre commande 24h/24 à New Cairo, Nasr City et El Katameya.',
+    open: 'Ouvrir la boutique',
+    departments: 'Rayons',
+    brands: 'Marques populaires',
+  },
+}
+for (const [lang, c] of Object.entries(homes)) {
+  const t = T[lang]
+  writePage(t.home, {
+    lang,
+    alt: alternates('/'),
+    title: c.title,
+    description: c.description,
+    trail: [[t.brandName, t.home]],
+    graph: [itemList(trending)],
+    body: `<h1>${c.heading}</h1><p class="intro">${c.intro}</p>
+<p class="actions"><a class="add" href="/?lang=${lang}">${c.open}</a><a class="wa" href="${esc(buildWhatsAppUrl(t.hello))}">${t.order}</a></p>
+<h2>${c.departments}</h2>${linkList(categories.map((cat) => [cat[lang], `${PREFIX[lang]}/c/${cat.slug}/`]))}
+<h2>${t.trending}</h2>${grid(trending, lang)}${priceNote(lang)}
+${steps(lang)}
+<h2>${c.brands}</h2>${linkList(brands.map((b) => [lang === 'ar' ? b.ar : b.name, brandHref(b, lang)]))}
+<h2>${t.areas}</h2>${linkList(BRANCHES.map((b) => [`${b[lang].area}: ${b[lang].address}`, `${PREFIX[lang]}/pharmacy/${b.path}/`]))}`,
+  })
+}
 
 /* -- Trending -- */
 
@@ -625,6 +732,7 @@ writePage('/404', {
   title: 'Page not found',
   description: 'This page does not exist.',
   body: `<h1>We can’t find that page</h1><p lang="ar" dir="rtl" class="ar">الصفحة دي مش موجودة. دوّر على المنتج فوق أو اختار قسم.</p>
+<p lang="fr">Cette page n’existe pas. Cherchez le produit ci-dessus ou choisissez un rayon.</p>
 <p class="intro">Search for the product above, or pick a department.</p>
 ${linkList(categories.map((c) => [c.name, `/c/${c.slug}/`]))}
 <h2>Trending products</h2>${grid(trending.slice(0, 8))}`,
@@ -652,7 +760,7 @@ ${BRANCHES.map((b) => line(`Pharmacy in ${b.en.area}`, `/pharmacy/${b.path}/`, `
 
 ## Product pages
 
-Every page is plain HTML with approximate EGP prices (last checked ${checked}). Final price and availability are confirmed on WhatsApp. The full price list is at ${SITE_URL}/llms-full.txt. Arabic versions of the list pages are under ${SITE_URL}/ar/.
+Every page is plain HTML with approximate EGP prices (last checked ${checked}). Final price and availability are confirmed on WhatsApp. The full price list is at ${SITE_URL}/llms-full.txt. Arabic versions of the list pages are under ${SITE_URL}/ar/ and French ones under ${SITE_URL}/fr/.
 
 ${line('Trending products', '/trending/', `${trending.length} products, ${range(trending)}`)}
 ${topicIndex.map(([title, path, n, r]) => line(title, path, `${n} products, ${r}`)).join('\n')}

@@ -19,6 +19,12 @@ export const BRANCHES = [
       address: 'مول هايلاند بارك، الأندلس، التجمع الخامس، القاهرة',
       around: 'التجمع الخامس والأندلس والمستثمرين الجنوبية',
     },
+    fr: {
+      area: 'New Cairo (Tagamoa)',
+      name: 'Marieliez Pharmacy, Highland Park',
+      address: 'Highland Park Mall, El Andalus, South Investors, New Cairo, Le Caire',
+      around: 'dans le Cinquième Quartier (Fifth Settlement), à El Andalus et à South Investors',
+    },
     postal: {
       streetAddress: 'Highland Park Mall, El Andalus, South Investors',
       addressLocality: 'New Cairo',
@@ -42,6 +48,12 @@ export const BRANCHES = [
       address: '٢٣ شارع أحمد تيسير، الجولف، مدينة نصر، القاهرة',
       around: 'أرض الجولف وكلية البنات ومدينة نصر',
     },
+    fr: {
+      area: 'Nasr City (Al Golf)',
+      name: 'Marieliez Pharmacy, Al Golf',
+      address: '23 Ahmed Tayseer St., Al Golf, Nasr City, Le Caire',
+      around: 'à Ard El Golf, à Girls College et à Nasr City',
+    },
     postal: { streetAddress: '23 Ahmed Tayseer St., Al Golf', addressLocality: 'Nasr City' },
   },
   {
@@ -61,6 +73,12 @@ export const BRANCHES = [
       name: 'صيدلية ماريليز، فرع القطامية',
       address: 'القطامية، التجمع، القاهرة',
       around: 'القطامية والكمباوندات القريبة',
+    },
+    fr: {
+      area: 'El Katameya',
+      name: 'Marieliez Pharmacy, El Katameya',
+      address: 'El Katameya, New Cairo, Le Caire',
+      around: 'à El Katameya et dans les résidences voisines',
     },
     postal: { addressLocality: 'El Katameya' },
   },

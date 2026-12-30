@@ -1,10 +1,13 @@
-/** Shop-focused EN/AR i18n with persistence + document dir/lang. */
+/** Shop-focused EN/AR/FR i18n with persistence + document dir/lang. */
 
 import { STORE_STRINGS } from './data/store-strings.js'
+import { FR_STRINGS } from './data/strings-fr.js'
 
 const LANG_KEY = 'marieliez-lang'
 
-/** @typedef {'en' | 'ar'} Lang */
+const LANGS = ['en', 'ar', 'fr']
+
+/** @typedef {'en' | 'ar' | 'fr'} Lang */
 
 /**
  * Arabic mix: clear modern UI chrome + warm Egyptian dialect for CTAs,
@@ -19,8 +22,7 @@ export const STRINGS = {
   'nav.visit': { en: 'Visit', ar: 'زيارة' },
   'nav.cart': { en: 'Cart', ar: 'السلة' },
   'nav.home': { en: 'Home', ar: 'الرئيسية' },
-  'nav.lang': { en: 'العربية', ar: 'English' },
-  'nav.langAria': { en: 'Switch to Arabic', ar: 'التبديل إلى الإنجليزية' },
+  'nav.langAria': { en: 'Language', ar: 'اللغة' },
   'nav.dockAria': { en: 'Quick navigation', ar: 'تنقل سريع' },
   'nav.brandAria': {
     en: 'Marieliez Pharmacy home',
@@ -546,6 +548,8 @@ export const STRINGS = {
 }
 
 /** @type {Lang} */
+for (const [key, fr] of Object.entries(FR_STRINGS)) STRINGS[key].fr = fr
+
 let currentLang = 'en'
 
 /** @type {Set<() => void>} */
@@ -606,14 +610,13 @@ function applyStaticI18n() {
   document.querySelectorAll('.brand-sub').forEach((el) => {
     el.hidden = !el.textContent.trim()
   })
-  document.querySelectorAll('[data-lang-toggle]').forEach((el) => {
-    el.textContent = t('nav.lang')
-    el.setAttribute('aria-label', t('nav.langAria'))
+  document.querySelectorAll('[data-lang-select]').forEach((el) => {
+    el.value = currentLang
   })
 }
 
 export function setLang(lang) {
-  const next = lang === 'ar' ? 'ar' : 'en'
+  const next = LANGS.includes(lang) ? lang : 'en'
   if (next === currentLang && document.documentElement.dataset.lang === next) {
     applyStaticI18n()
     listeners.forEach((fn) => fn())
@@ -638,11 +641,11 @@ export function onLangChange(fn) {
 export function initI18n() {
   let saved = 'en'
   try {
-    // Arabic landing pages link here with ?lang=ar.
+    // Arabic and French landing pages link here with ?lang=.
     const asked = new URLSearchParams(window.location.search).get('lang')
-    if (asked === 'ar' || asked === 'en') localStorage.setItem(LANG_KEY, asked)
+    if (LANGS.includes(asked)) localStorage.setItem(LANG_KEY, asked)
     const raw = localStorage.getItem(LANG_KEY)
-    if (raw === 'ar' || raw === 'en') saved = raw
+    if (LANGS.includes(raw)) saved = raw
   } catch {
     /* ignore */
   }
@@ -650,9 +653,7 @@ export function initI18n() {
   applyDocumentLang(saved)
   applyStaticI18n()
 
-  document.querySelectorAll('[data-lang-toggle]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      setLang(currentLang === 'en' ? 'ar' : 'en')
-    })
+  document.querySelectorAll('[data-lang-select]').forEach((el) => {
+    el.addEventListener('change', () => setLang(el.value))
   })
 }

@@ -215,7 +215,7 @@ function openListing(patch = {}, { scroll = true } = {}) {
 }
 
 function productCountLabel(n) {
-  const formatted = n.toLocaleString(getLang() === 'ar' ? 'ar-EG' : 'en-EG')
+  const formatted = n.toLocaleString({ ar: 'ar-EG', fr: 'fr-FR' }[getLang()] || 'en-EG')
   return t(n === 1 ? 'shop.products_one' : 'shop.products_other', { n: formatted })
 }
 

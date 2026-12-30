@@ -78,6 +78,24 @@ const CATALOG_STOPWORDS = new Set([
   'على',
   'بي',
   'لي',
+  'les',
+  'des',
+  'une',
+  'mon',
+  'mes',
+  'mal',
+  'aux',
+  "j'ai",
+  'suis',
+  'pour',
+  'avec',
+  'pas',
+  'que',
+  'qui',
+  'dans',
+  'sur',
+  'est',
+  'tres',
 ])
 
 function labelOf(entry) {
@@ -214,12 +232,13 @@ export function initSymptomBot(api) {
     const q = normalizeTrigger(text)
     if (!q) return false
     // Short greetings / thanks
-    if (/^(hi|hello|hey|thanks|thank you|thx|اهلا|مرحبا|شكرا|شكرا لك)[\s!.?]*$/i.test(q)) {
+    if (/^(hi|hello|hey|bonjour|bonsoir|salut|merci|thanks|thank you|thx|اهلا|مرحبا|شكرا|شكرا لك)[\s!.?]*$/i.test(q)) {
       return true
     }
     const patterns = [
       /\b(where|branch|branches|location|locations|address|map|hours|opening hours|phone|whatsapp|contact|delivery|deliver|facebook|about|marieliez|who are you|what can you|how to order|service area|compound)\b/,
       /(فرع|فروع|عنوان|عناوين|خريط|ساعات العمل|مواعيد|واتساب|تليفون|تلفون|هاتف|فين|اين|توصيل|كمباوند|مين انت|ايه اللي تقدر|ازاي اطلب)/,
+      /\b(adresses?|horaires|livraison|livrez|telephone|pharmacies|ouvert|ou etes[- ]vous|ou se trouve|comment commander|qui etes[- ]vous)\b/,
       /(highland park|al golf|katameya|قطام|جولف|هايلاند|تجمع الخامس|nasr city|مدينة نصر)/,
     ]
     return patterns.some((re) => re.test(q))

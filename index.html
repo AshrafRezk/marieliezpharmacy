@@ -50,6 +50,7 @@
     <link rel="canonical" href="https://marieliezpharmacy.com/" />
     <link rel="alternate" hreflang="en" href="https://marieliezpharmacy.com/" />
     <link rel="alternate" hreflang="ar" href="https://marieliezpharmacy.com/ar/" />
+    <link rel="alternate" hreflang="fr" href="https://marieliezpharmacy.com/fr/" />
     <link rel="alternate" hreflang="x-default" href="https://marieliezpharmacy.com/" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -59,6 +60,7 @@
     <meta property="og:site_name" content="Marieliez Pharmacy" />
     <meta property="og:locale" content="en_EG" />
     <meta property="og:locale:alternate" content="ar_EG" />
+    <meta property="og:locale:alternate" content="fr_FR" />
     <meta property="og:url" content="https://marieliezpharmacy.com/" />
     <meta
       property="og:title"
@@ -382,14 +384,11 @@
             </svg>
           </span>
         </button>
-        <button
-          type="button"
-          class="lang-toggle"
-          data-lang-toggle
-          aria-label="Switch to Arabic"
-        >
-          العربية
-        </button>
+        <select class="lang-toggle" data-lang-select data-i18n-aria="nav.langAria" aria-label="Language">
+          <option value="en" lang="en">English</option>
+          <option value="ar" lang="ar">العربية</option>
+          <option value="fr" lang="fr">Français</option>
+        </select>
         <button type="button" class="chip-cta top-cart" data-cart-open>
           <span data-i18n="nav.cart">Cart</span>
           <span class="cart-badge" data-cart-count hidden>0</span>
@@ -1070,6 +1069,7 @@
         <a href="/pharmacy/nasr-city/">Nasr City</a>
         <a href="/pharmacy/el-katameya/">El Katameya</a>
         <a href="/ar/" lang="ar">صيدلية ماريليز</a>
+        <a href="/fr/" lang="fr">Pharmacie Marieliez</a>
       </nav>
       <img
         src="/logo-trimmed.png"

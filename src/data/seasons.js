@@ -19,12 +19,13 @@ export const SEASONS = [
     id: 'ramadan',
     // From ten days before, because people stock up early.
     active: ({ hMonth, hDay }) => (hMonth === 8 && hDay >= 20) || hMonth === 9,
-    title: { en: 'Ready for Ramadan', ar: 'رمضان كريم' },
+    title: { en: 'Ready for Ramadan', ar: 'رمضان كريم', fr: 'Prêts pour le Ramadan' },
     lead: {
       en: 'Gaviscon for after iftar, plus hydration, vitamins and fresh breath.',
       ar: 'جافيسكون بعد الفطار، ومعاه ترطيب وفيتامينات ونَفَس منعش.',
+      fr: 'Gaviscon après l’iftar, hydratation, vitamines et haleine fraîche.',
     },
-    shelf: { en: 'Ramadan essentials', ar: 'أساسيات رمضان' },
+    shelf: { en: 'Ramadan essentials', ar: 'أساسيات رمضان', fr: 'Essentiels du Ramadan' },
     items: [
       'gaviscon-double-action-liquid-sachets',
       'pedialyte-electrolyte',
@@ -46,12 +47,13 @@ export const SEASONS = [
   {
     id: 'eid-fitr',
     active: ({ hMonth, hDay }) => hMonth === 10 && hDay <= 5,
-    title: { en: 'Eid Mubarak', ar: 'عيد مبارك' },
+    title: { en: 'Eid Mubarak', ar: 'عيد مبارك', fr: 'Aïd Moubarak' },
     lead: {
       en: 'Fragrance and glowing skin for the visits, and relief after the kahk.',
       ar: 'عطور وبشرة منوّرة للزيارات، وراحة للمعدة بعد الكحك.',
+      fr: 'Parfums et peau éclatante pour les visites, et de quoi digérer le kahk.',
     },
-    shelf: { en: 'Eid picks', ar: 'اختيارات العيد' },
+    shelf: { en: 'Eid picks', ar: 'اختيارات العيد', fr: 'Sélection de l’Aïd' },
     items: [
       ...FRAGRANCE,
       'gaviscon-double-action-liquid-sachets',
@@ -67,12 +69,13 @@ export const SEASONS = [
   {
     id: 'eid-adha',
     active: ({ hMonth, hDay }) => hMonth === 12 && hDay <= 13,
-    title: { en: 'Eid al-\u2060Adha Mubarak', ar: 'عيد أضحى مبارك' },
+    title: { en: 'Eid al-\u2060Adha Mubarak', ar: 'عيد أضحى مبارك', fr: 'Aïd al-Adha Moubarak' },
     lead: {
       en: 'Relief for heavy meals, first aid for the kitchen, and fresh hands all day.',
       ar: 'راحة بعد الفتة، وإسعافات للمطبخ، وإيدين نضيفة طول اليوم.',
+      fr: 'De quoi soulager après les grands repas, premiers secours en cuisine et mains propres toute la journée.',
     },
-    shelf: { en: 'Eid al-Adha essentials', ar: 'أساسيات عيد الأضحى' },
+    shelf: { en: 'Eid al-Adha essentials', ar: 'أساسيات عيد الأضحى', fr: 'Essentiels de l’Aïd al-Adha' },
     items: [
       'gaviscon-double-action-liquid-sachets',
       'pic-solution-assorted-all-purpose-plasters',
@@ -93,13 +96,14 @@ export const SEASONS = [
     id: 'new-year',
     // Through Coptic Christmas on 7 January.
     active: ({ month, day }) => month === 12 || (month === 1 && day <= 7),
-    title: { en: 'Happy New Year', ar: 'سنة جديدة سعيدة' },
+    title: { en: 'Happy New Year', ar: 'سنة جديدة سعيدة', fr: 'Bonne année' },
     showYear: true,
     lead: {
       en: 'Small gifts, party-ready skin and cosy winter care.',
       ar: 'هدايا صغيرة، وبشرة جاهزة للحفلات، وعناية دافية للشتا.',
+      fr: 'Petits cadeaux, peau prête pour la fête et soins douillets pour l’hiver.',
     },
-    shelf: { en: 'New Year gifts', ar: 'هدايا السنة الجديدة' },
+    shelf: { en: 'New Year gifts', ar: 'هدايا السنة الجديدة', fr: 'Cadeaux du Nouvel An' },
     items: [
       'bath-body-works-dark-kiss',
       'the-ordinary-multi-peptide',
@@ -120,9 +124,9 @@ export const SEASONS = [
   {
     id: 'valentine',
     active: ({ month, day }) => month === 2 && day >= 5 && day <= 14,
-    title: { en: 'For someone you love', ar: 'لحد بتحبه' },
-    lead: { en: 'Fragrance, soft lips and glowing skin.', ar: 'عطور وشفايف ناعمة وبشرة منوّرة.' },
-    shelf: { en: 'Valentine’s picks', ar: 'اختيارات الفالنتاين' },
+    title: { en: 'For someone you love', ar: 'لحد بتحبه', fr: 'Pour quelqu’un que vous aimez' },
+    lead: { en: 'Fragrance, soft lips and glowing skin.', ar: 'عطور وشفايف ناعمة وبشرة منوّرة.', fr: 'Parfums, lèvres douces et peau éclatante.' },
+    shelf: { en: 'Valentine’s picks', ar: 'اختيارات الفالنتاين', fr: 'Sélection Saint-Valentin' },
     items: [
       ...FRAGRANCE,
       'vaseline-rosy-lips',
@@ -136,12 +140,13 @@ export const SEASONS = [
     id: 'mothers-day',
     // 21 March in Egypt.
     active: ({ month, day }) => month === 3 && day >= 10 && day <= 21,
-    title: { en: 'Happy Mother’s Day', ar: 'كل سنة وانتي طيبة يا ماما' },
+    title: { en: 'Happy Mother’s Day', ar: 'كل سنة وانتي طيبة يا ماما', fr: 'Bonne fête maman' },
     lead: {
       en: 'Spoil her with good skincare, fragrance and a little rest.',
       ar: 'دلّعها بعناية حلوة وعطر وشوية راحة.',
+      fr: 'Gâtez-la avec de beaux soins, un parfum et un peu de repos.',
     },
-    shelf: { en: 'Gifts for mum', ar: 'هدايا لماما' },
+    shelf: { en: 'Gifts for mum', ar: 'هدايا لماما', fr: 'Cadeaux pour maman' },
     items: [
       'bath-body-works-dark-kiss',
       'eva-skin-clinic-anti-ageing-gold-collagen',
@@ -157,12 +162,13 @@ export const SEASONS = [
   {
     id: 'summer',
     active: ({ month }) => month >= 6 && month <= 8,
-    title: { en: 'Summer, sorted', ar: 'جاهز للصيف' },
+    title: { en: 'Summer, sorted', ar: 'جاهز للصيف', fr: 'Prêts pour l’été' },
     lead: {
       en: 'Sunscreen for every skin type, after-sun care and hydration.',
       ar: 'واقي شمس لكل أنواع البشرة، وعناية بعد الشمس وترطيب.',
+      fr: 'Une crème solaire pour chaque peau, des soins après-soleil et de l’hydratation.',
     },
-    shelf: { en: 'Summer essentials', ar: 'أساسيات الصيف' },
+    shelf: { en: 'Summer essentials', ar: 'أساسيات الصيف', fr: 'Essentiels de l’été' },
     items: [
       'la-roche-posay-anthelios-uvmune-400-invisible-water',
       'eva-sun-sea-kids-sunscreen',
@@ -180,12 +186,13 @@ export const SEASONS = [
   {
     id: 'school',
     active: ({ month, day }) => month === 9 || (month === 10 && day <= 10),
-    title: { en: 'Back to school', ar: 'راجعين المدارس' },
+    title: { en: 'Back to school', ar: 'راجعين المدارس', fr: 'C’est la rentrée' },
     lead: {
       en: 'Kids’ vitamins, clean hands and plasters for the schoolbag.',
       ar: 'فيتامينات للأطفال، وإيدين نضيفة، ولزق جروح للشنطة.',
+      fr: 'Vitamines pour enfants, mains propres et pansements pour le cartable.',
     },
-    shelf: { en: 'Back-to-school essentials', ar: 'أساسيات المدارس' },
+    shelf: { en: 'Back-to-school essentials', ar: 'أساسيات المدارس', fr: 'Essentiels de la rentrée' },
     items: [
       'limitless-naturals-kids-multivitamin-mineral-healthy',
       'pic-solution-hypoallergenic-medium-antibacterial-pirate',
@@ -203,12 +210,13 @@ export const SEASONS = [
   {
     id: 'winter',
     active: ({ month }) => month === 11 || month <= 2,
-    title: { en: 'Stay well this winter', ar: 'خليك بخير في الشتا' },
+    title: { en: 'Stay well this winter', ar: 'خليك بخير في الشتا', fr: 'En forme cet hiver' },
     lead: {
       en: 'Vitamin C, warm comfort and care for dry skin.',
       ar: 'فيتامين سي، ودفا، وعناية بالبشرة الناشفة.',
+      fr: 'Vitamine C, chaleur et soins pour les peaux sèches.',
     },
-    shelf: { en: 'Winter essentials', ar: 'أساسيات الشتا' },
+    shelf: { en: 'Winter essentials', ar: 'أساسيات الشتا', fr: 'Essentiels de l’hiver' },
     items: [
       'c-zinc-vitamin-c',
       'planet-health-eco-friendly-red-2l-hot-water-bag',

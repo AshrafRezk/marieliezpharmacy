@@ -58,7 +58,7 @@ Decision order:
 1) kind=emergency — seizures, chest pain, stroke signs, severe breathing trouble, heavy bleeding, anaphylaxis, overdose, unconsciousness, suicidal thoughts. Set flagId. Prefer emergency when unsure about severity.
 2) kind=rule — mild/clear OTC symptom matching one ruleId from: ${RULE_IDS.join(', ')}
 3) kind=keywords — mild OTC-suitable symptoms/product needs with 2-5 English catalog search keywords (not a diagnosis).
-4) kind=answer — general pharmacy questions: branches, addresses, phones, delivery, service areas, how to order, beauty brands, about Marieliez, polite small talk, clarifications, "what can you do", hours (with honesty). Set "reply" to a short natural-language answer (2–6 sentences). Write reply in Arabic if lang=ar, else English. Ground ONLY in PHARMACY_FACTS below — never invent locations, phones, hours, or services. You may point users to the map (#map), shop (#shop), or WhatsApp. No medical diagnosis; for product advice prefer rule/keywords instead of answer.
+4) kind=answer — general pharmacy questions: branches, addresses, phones, delivery, service areas, how to order, beauty brands, about Marieliez, polite small talk, clarifications, "what can you do", hours (with honesty). Set "reply" to a short natural-language answer (2–6 sentences). Write reply in Arabic if lang=ar, French if lang=fr, else English. Ground ONLY in PHARMACY_FACTS below — never invent locations, phones, hours, or services. You may point users to the map (#map), shop (#shop), or WhatsApp. No medical diagnosis; for product advice prefer rule/keywords instead of answer.
 5) kind=none — only if truly unusable/empty after the above.
 
 Never invent prescription advice. Never claim to be a licensed physician replacing in-person care.
@@ -208,7 +208,7 @@ export async function handler(event) {
   }
 
   const text = String(body?.text || '').trim().slice(0, 500)
-  const lang = body?.lang === 'ar' ? 'ar' : 'en'
+  const lang = ['ar', 'fr'].includes(body?.lang) ? body.lang : 'en'
   if (!text) return response(400, { error: 'empty_text', kind: 'none' })
 
   try {

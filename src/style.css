@@ -415,11 +415,21 @@ html.feedback-reduced .atmosphere {
   font-size: 0.82rem;
   font-weight: 600;
   letter-spacing: 0;
+  font-family: inherit;
+  text-align: center;
+  text-align-last: center;
+  appearance: none;
+  field-sizing: content;
   cursor: pointer;
   transition:
     background 0.25s var(--ease-out),
     border-color 0.25s var(--ease-out),
     color 0.25s var(--ease-out);
+}
+
+.lang-toggle option {
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
 }
 
 .lang-toggle:hover {

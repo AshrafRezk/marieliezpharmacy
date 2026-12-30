@@ -5,8 +5,13 @@
  */
 ;(() => {
   const KEY = 'marieliez-cart-v1'
-  const ar = document.documentElement.lang === 'ar'
-  const num = (n) => n.toLocaleString(ar ? 'ar-EG' : 'en')
+  const lang = document.documentElement.lang
+  const text = {
+    en: { bar: (n, count) => `${n} ${count === 1 ? 'item' : 'items'} in your cart`, finish: 'Finish on WhatsApp', inCart: 'in cart' },
+    ar: { bar: (n) => `السلة: ${n}`, finish: 'كمّل على واتساب', inCart: 'في السلة' },
+    fr: { bar: (n, count) => `${n} ${count === 1 ? 'article' : 'articles'} au panier`, finish: 'Finir sur WhatsApp', inCart: 'au panier' },
+  }[lang]
+  const num = (n) => n.toLocaleString({ ar: 'ar-EG', fr: 'fr-FR' }[lang] || 'en')
 
   const read = () => {
     try {
@@ -19,7 +24,7 @@
 
   const bar = document.createElement('a')
   bar.className = 'cart-bar'
-  bar.href = `/?${ar ? 'lang=ar&' : ''}cart=1`
+  bar.href = `/?${lang === 'en' ? '' : `lang=${lang}&`}cart=1`
   bar.hidden = true
   const status = document.createElement('p')
   status.className = 'sr-only'
@@ -31,12 +36,12 @@
     const count = Object.values(cart).reduce((sum, qty) => sum + (Number(qty) || 0), 0)
     bar.hidden = count === 0
     document.body.classList.toggle('has-cart', count > 0)
-    const items = ar ? `السلة: ${num(count)}` : `${num(count)} ${count === 1 ? 'item' : 'items'} in your cart`
-    bar.innerHTML = `<span>${items}</span><strong>${ar ? 'كمّل على واتساب' : 'Finish on WhatsApp'}</strong>`
+    const items = text.bar(num(count), count)
+    bar.innerHTML = `<span>${items}</span><strong>${text.finish}</strong>`
     document.querySelectorAll('a.add[data-id]').forEach((link) => {
       const qty = cart[link.dataset.id]
       link.dataset.label ||= link.textContent
-      link.textContent = qty ? `✓ ${num(qty)} ${ar ? 'في السلة' : 'in cart'}` : link.dataset.label
+      link.textContent = qty ? `✓ ${num(qty)} ${text.inCart}` : link.dataset.label
     })
     return items
   }
