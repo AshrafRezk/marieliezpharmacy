@@ -90,15 +90,16 @@ export const SEASONS = [
     page: 'eid-al-adha-essentials-egypt',
   },
   {
-    id: 'christmas',
+    id: 'new-year',
     // Through Coptic Christmas on 7 January.
     active: ({ month, day }) => month === 12 || (month === 1 && day <= 7),
-    title: { en: 'Merry Christmas, happy New Year', ar: 'كريسماس مجيد وسنة جديدة سعيدة' },
+    title: { en: 'Happy New Year', ar: 'سنة جديدة سعيدة' },
+    showYear: true,
     lead: {
       en: 'Small gifts, party-ready skin and cosy winter care.',
       ar: 'هدايا صغيرة، وبشرة جاهزة للحفلات، وعناية دافية للشتا.',
     },
-    shelf: { en: 'Christmas and New Year gifts', ar: 'هدايا الكريسماس والسنة الجديدة' },
+    shelf: { en: 'New Year gifts', ar: 'هدايا السنة الجديدة' },
     items: [
       'bath-body-works-dark-kiss',
       'the-ordinary-multi-peptide',
@@ -233,6 +234,13 @@ function calendarParts(date, locale) {
   })
   const parts = Object.fromEntries(format.formatToParts(date).map((p) => [p.type, p.value]))
   return { month: Number(parts.month), day: Number(parts.day), calendar: format.resolvedOptions().calendar }
+}
+
+/** The year being celebrated: next year in December, this year from 1 January. */
+export function nearestNewYear(date = new Date()) {
+  const cairo = new Intl.DateTimeFormat('en-u-nu-latn', { year: 'numeric', month: 'numeric', timeZone: TIME_ZONE })
+  const parts = Object.fromEntries(cairo.formatToParts(date).map((p) => [p.type, Number(p.value)]))
+  return parts.month === 12 ? parts.year + 1 : parts.year
 }
 
 /** The season for a date, or null. SEASONS order decides when two overlap (Ramadan wins). */

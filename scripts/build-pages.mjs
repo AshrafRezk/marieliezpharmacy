@@ -192,6 +192,7 @@ ${
 <meta property="og:image" content="${esc(image || `${SITE_URL}/logo.png`)}">
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/pages.css">
+<script src="/whatsapp.js" defer></script>
 <script src="/pages.js" defer></script>
 ${trail ? `<script type="application/ld+json">${json({ '@context': 'https://schema.org', '@graph': [crumbs(trail), ...graph] })}</script>` : ''}
 </head>

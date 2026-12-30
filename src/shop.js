@@ -18,7 +18,7 @@ import {
   pickBySlug,
   sizedImage,
 } from './data/storefront.js'
-import { SEASONS, seasonFor, seasonItems } from './data/seasons.js'
+import { nearestNewYear, SEASONS, seasonFor, seasonItems } from './data/seasons.js'
 import { categoryLabel, getLang, onLangChange, t } from './i18n.js'
 import {
   getGeolocationPermissionState,
@@ -329,7 +329,14 @@ function renderSeason() {
   if (!season) return
   const lang = getLang()
   document.documentElement.dataset.season = season.id
-  $('[data-hero-title]').textContent = season.title[lang]
+  const title = $('[data-hero-title]')
+  title.textContent = season.title[lang]
+  if (season.showYear) {
+    const year = document.createElement('span')
+    year.className = 'hero-year'
+    year.textContent = nearestNewYear().toLocaleString(lang === 'ar' ? 'ar-EG' : 'en', { useGrouping: false })
+    title.append(' ', year)
+  }
   $('[data-hero-lead]').textContent = season.lead[lang]
   const cta = $('[data-hero-cta]')
   cta.href = '#shelf-season'
@@ -771,7 +778,14 @@ function sendOrderOnWhatsApp() {
   writeStore(DELIVERY_KEY, { name, address, payment })
   const ids = cartLines().map(({ product }) => product.id)
   if (ids.length) writeStore(LAST_ORDER_KEY, ids)
-  window.open(buildWhatsAppUrl(buildOrderMessage(), orderBranchId()), '_blank', 'noopener,noreferrer')
+  // A real link, so public/whatsapp.js can send computers straight to WhatsApp Web.
+  const link = document.createElement('a')
+  link.href = buildWhatsAppUrl(buildOrderMessage(), orderBranchId())
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  document.body.append(link)
+  link.click()
+  link.remove()
   $('[data-cart-sent]').hidden = false
 }
 

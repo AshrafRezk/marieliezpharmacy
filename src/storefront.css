@@ -350,7 +350,7 @@ html[data-theme="light"] :is(.dept-nav a.is-hot, .suggest-all, .shelf-head .text
 [data-season="ramadan"] { --store-ink: #241a4d; }
 [data-season="eid-fitr"] { --store-ink: #0c4a4e; }
 [data-season="eid-adha"] { --store-ink: #4a2c17; }
-[data-season="christmas"] { --store-ink: #7a1420; }
+[data-season="new-year"] { --store-ink: #7a1420; }
 [data-season="valentine"] { --store-ink: #7d1740; }
 [data-season="mothers-day"] { --store-ink: #6a2c5c; }
 [data-season="summer"] { --store-ink: #07506b; }
@@ -388,11 +388,19 @@ html[data-theme="light"] :is(.dept-nav a.is-hot, .suggest-all, .shelf-head .text
 }
 
 /* String lights, with snow on the products' side so it never crosses the text */
-[data-season="christmas"] .hero-main {
+.hero-year {
+  display: block;
+  color: #f8e3a1;
+  font-size: 1.9em;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+[data-season="new-year"] .hero-main {
   padding-top: 3rem;
 }
 
-[data-season="christmas"] .hero-main::before {
+[data-season="new-year"] .hero-main::before {
   background-image:
     radial-gradient(circle, #ffd25e 0 4px, rgba(255, 210, 94, 0.25) 5px 9px, transparent 10px),
     radial-gradient(circle, #7fe0a6 0 4px, rgba(127, 224, 166, 0.25) 5px 9px, transparent 10px);
@@ -401,7 +409,7 @@ html[data-theme="light"] :is(.dept-nav a.is-hot, .suggest-all, .shelf-head .text
   background-size: 72px 22px;
 }
 
-[data-season="christmas"] .hero-products::before {
+[data-season="new-year"] .hero-products::before {
   content: "";
   position: absolute;
   inset: -20rem -3rem;
@@ -415,7 +423,7 @@ html[data-theme="light"] :is(.dept-nav a.is-hot, .suggest-all, .shelf-head .text
 }
 
 @media (max-width: 47.99rem) {
-  [data-season="christmas"] .hero-products::before {
+  [data-season="new-year"] .hero-products::before {
     inset: 0 -3rem -3rem;
   }
 
@@ -430,7 +438,7 @@ html[data-theme="light"] :is(.dept-nav a.is-hot, .suggest-all, .shelf-head .text
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-season="christmas"] .hero-products::before {
+  [data-season="new-year"] .hero-products::before {
     animation: season-snow 14s linear infinite;
   }
 }
