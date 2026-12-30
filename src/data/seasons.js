@@ -1,0 +1,257 @@
+/**
+ * Automatic seasons: the home page picks its look and lead shelf from today's date in Cairo.
+ * Islamic seasons use the Umm al-Qura calendar built into the browser, so there are no dates
+ * to update by hand. Egypt's moon sighting can differ from it by a day.
+ *
+ * Preview any season with ?season=<id> (or ?season=none).
+ * `items` are slug prefixes from the catalog, in display order.
+ */
+
+const FRAGRANCE = [
+  'bath-body-works-dark-kiss',
+  'fogg-victor',
+  'fogg-essence-women',
+  'sofico-topical-palm',
+]
+
+export const SEASONS = [
+  {
+    id: 'ramadan',
+    // From ten days before, because people stock up early.
+    active: ({ hMonth, hDay }) => (hMonth === 8 && hDay >= 20) || hMonth === 9,
+    title: { en: 'Ready for Ramadan', ar: 'رمضان كريم' },
+    lead: {
+      en: 'Gaviscon for after iftar, plus hydration, vitamins and fresh breath.',
+      ar: 'جافيسكون بعد الفطار، ومعاه ترطيب وفيتامينات ونَفَس منعش.',
+    },
+    shelf: { en: 'Ramadan essentials', ar: 'أساسيات رمضان' },
+    items: [
+      'gaviscon-double-action-liquid-sachets',
+      'pedialyte-electrolyte',
+      'dabur-original-miswak',
+      'gaviscon-oral-suspension',
+      'centrum-multivitamin',
+      'digest-eze',
+      'fresh-talk-mouth-spray',
+      'epicogel',
+      'hero-oral-rehydration',
+      'rotadigest',
+      'fawar-fruit',
+      'labello-24h-moisturizing-original',
+      'listerine-antiseptic',
+      'disflatyl',
+    ],
+    page: 'ramadan-essentials-egypt',
+  },
+  {
+    id: 'eid-fitr',
+    active: ({ hMonth, hDay }) => hMonth === 10 && hDay <= 5,
+    title: { en: 'Eid Mubarak', ar: 'عيد مبارك' },
+    lead: {
+      en: 'Fragrance and glowing skin for the visits, and relief after the kahk.',
+      ar: 'عطور وبشرة منوّرة للزيارات، وراحة للمعدة بعد الكحك.',
+    },
+    shelf: { en: 'Eid picks', ar: 'اختيارات العيد' },
+    items: [
+      ...FRAGRANCE,
+      'gaviscon-double-action-liquid-sachets',
+      'eva-skin-clinic-glowing-anti-aging-facial-sheet-masks',
+      'garnier-fast-bright',
+      'digest-eze',
+      'sofico-hypoallergenic-kids-pink',
+      'labello-24h-moisturizing-cherry',
+      'epicogel',
+      'listerine-antiseptic',
+    ],
+  },
+  {
+    id: 'eid-adha',
+    active: ({ hMonth, hDay }) => hMonth === 12 && hDay <= 13,
+    title: { en: 'Eid al-\u2060Adha Mubarak', ar: 'عيد أضحى مبارك' },
+    lead: {
+      en: 'Relief for heavy meals, first aid for the kitchen, and fresh hands all day.',
+      ar: 'راحة بعد الفتة، وإسعافات للمطبخ، وإيدين نضيفة طول اليوم.',
+    },
+    shelf: { en: 'Eid al-Adha essentials', ar: 'أساسيات عيد الأضحى' },
+    items: [
+      'gaviscon-double-action-liquid-sachets',
+      'pic-solution-assorted-all-purpose-plasters',
+      'lifebuoy-total-10',
+      'digest-eze',
+      'betadine-10-povidone',
+      'burnasores-ointment-with-b-025-sitosterol-for-burns-wounds-15g',
+      'rotadigest',
+      'fawar-fruit',
+      'dove-care-protect-liquid-hand-wash',
+      'epicogel',
+      'fogg-victor',
+      'bath-body-works-dark-kiss',
+    ],
+    page: 'eid-al-adha-essentials-egypt',
+  },
+  {
+    id: 'christmas',
+    // Through Coptic Christmas on 7 January.
+    active: ({ month, day }) => month === 12 || (month === 1 && day <= 7),
+    title: { en: 'Merry Christmas, happy New Year', ar: 'كريسماس مجيد وسنة جديدة سعيدة' },
+    lead: {
+      en: 'Small gifts, party-ready skin and cosy winter care.',
+      ar: 'هدايا صغيرة، وبشرة جاهزة للحفلات، وعناية دافية للشتا.',
+    },
+    shelf: { en: 'Christmas and New Year gifts', ar: 'هدايا الكريسماس والسنة الجديدة' },
+    items: [
+      'bath-body-works-dark-kiss',
+      'the-ordinary-multi-peptide',
+      'labello-24h-moisturizing-cherry',
+      'garnier-skin-active-hydra-bomb-facial-sheet-mask',
+      'fogg-victor',
+      'eva-skin-clinic-gold-collagen-night-eye',
+      'lm-pink-silver-manicure',
+      'vaseline-rosy-lips',
+      'sofico-topical-palm',
+      'planet-health-eco-friendly-red-2l-hot-water-bag',
+      'infinity-biovita',
+      'eva-optimum-care-recipe-age-defying',
+      'fogg-essence-women',
+    ],
+    page: 'christmas-new-year-gifts-egypt',
+  },
+  {
+    id: 'valentine',
+    active: ({ month, day }) => month === 2 && day >= 5 && day <= 14,
+    title: { en: 'For someone you love', ar: 'لحد بتحبه' },
+    lead: { en: 'Fragrance, soft lips and glowing skin.', ar: 'عطور وشفايف ناعمة وبشرة منوّرة.' },
+    shelf: { en: 'Valentine’s picks', ar: 'اختيارات الفالنتاين' },
+    items: [
+      ...FRAGRANCE,
+      'vaseline-rosy-lips',
+      'labello-24h-moisturizing-strawberry',
+      'garnier-skin-active-hydra-bomb-facial-sheet-mask',
+      'the-ordinary-multi-peptide',
+      'axe-emerald',
+    ],
+  },
+  {
+    id: 'mothers-day',
+    // 21 March in Egypt.
+    active: ({ month, day }) => month === 3 && day >= 10 && day <= 21,
+    title: { en: 'Happy Mother’s Day', ar: 'كل سنة وانتي طيبة يا ماما' },
+    lead: {
+      en: 'Spoil her with good skincare, fragrance and a little rest.',
+      ar: 'دلّعها بعناية حلوة وعطر وشوية راحة.',
+    },
+    shelf: { en: 'Gifts for mum', ar: 'هدايا لماما' },
+    items: [
+      'bath-body-works-dark-kiss',
+      'eva-skin-clinic-anti-ageing-gold-collagen',
+      'la-roche-posay-cicaplast',
+      'wellwoman-original',
+      'the-ordinary-multi-peptide',
+      'eva-optimum-care-recipe-age-defying',
+      'lm-pink-silver-manicure',
+      'ch-alpha-bioactive',
+      'fogg-essence-women',
+    ],
+  },
+  {
+    id: 'summer',
+    active: ({ month }) => month >= 6 && month <= 8,
+    title: { en: 'Summer, sorted', ar: 'جاهز للصيف' },
+    lead: {
+      en: 'Sunscreen for every skin type, after-sun care and hydration.',
+      ar: 'واقي شمس لكل أنواع البشرة، وعناية بعد الشمس وترطيب.',
+    },
+    shelf: { en: 'Summer essentials', ar: 'أساسيات الصيف' },
+    items: [
+      'la-roche-posay-anthelios-uvmune-400-invisible-water',
+      'eva-sun-sea-kids-sunscreen',
+      'pedialyte-electrolyte',
+      'bobai-hydrocare',
+      'vaseline-intensive-care-aloe',
+      'super-kids-water-resistant',
+      'eva-sun-sea-moisturizing-lip-balm',
+      'eucerin-oil-control-sunscreen',
+      'bioderma-sebium-h2o',
+      'sofico-topical-palm',
+    ],
+    page: 'summer-essentials-egypt',
+  },
+  {
+    id: 'school',
+    active: ({ month, day }) => month === 9 || (month === 10 && day <= 10),
+    title: { en: 'Back to school', ar: 'راجعين المدارس' },
+    lead: {
+      en: 'Kids’ vitamins, clean hands and plasters for the schoolbag.',
+      ar: 'فيتامينات للأطفال، وإيدين نضيفة، ولزق جروح للشنطة.',
+    },
+    shelf: { en: 'Back-to-school essentials', ar: 'أساسيات المدارس' },
+    items: [
+      'limitless-naturals-kids-multivitamin-mineral-healthy',
+      'pic-solution-hypoallergenic-medium-antibacterial-pirate',
+      'lifebuoy-total-10',
+      'oral-b-juniors',
+      'white-yellow-kids-wet-wipes',
+      'sansovit-plus-kids-multivitamin',
+      'pic-solution-delicate-girl',
+      'sofico-green-apple-kids',
+      'fluoro-gel-toothpaste',
+      'sofico-kids-bronzed',
+      'super-kids-lollipop',
+    ],
+  },
+  {
+    id: 'winter',
+    active: ({ month }) => month === 11 || month <= 2,
+    title: { en: 'Stay well this winter', ar: 'خليك بخير في الشتا' },
+    lead: {
+      en: 'Vitamin C, warm comfort and care for dry skin.',
+      ar: 'فيتامين سي، ودفا، وعناية بالبشرة الناشفة.',
+    },
+    shelf: { en: 'Winter essentials', ar: 'أساسيات الشتا' },
+    items: [
+      'c-zinc-vitamin-c',
+      'planet-health-eco-friendly-red-2l-hot-water-bag',
+      'vaseline-intensive-care-essential-healing',
+      'sekem-winter-herbs',
+      'strepsils-orange',
+      'sanso-900mg-vitamin-c',
+      'physiomer-normal-jet',
+      'labello-24h-moisturizing-original',
+      'la-roche-posay-cicaplast',
+      'medel-flexo-waterproof',
+    ],
+  },
+]
+
+const TIME_ZONE = 'Africa/Cairo'
+
+function calendarParts(date, locale) {
+  const format = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'numeric',
+    timeZone: TIME_ZONE,
+  })
+  const parts = Object.fromEntries(format.formatToParts(date).map((p) => [p.type, p.value]))
+  return { month: Number(parts.month), day: Number(parts.day), calendar: format.resolvedOptions().calendar }
+}
+
+/** The season for a date, or null. SEASONS order decides when two overlap (Ramadan wins). */
+export function seasonFor(date = new Date()) {
+  const { month, day } = calendarParts(date, 'en-u-nu-latn')
+  const hijri = calendarParts(date, 'en-u-ca-islamic-umalqura-nu-latn')
+  // Browsers without the Islamic calendar silently fall back to Gregorian: skip those seasons.
+  const known = hijri.calendar.startsWith('islamic')
+  const today = {
+    month,
+    day,
+    hMonth: known ? hijri.month : 0,
+    hDay: known ? hijri.day : 0,
+  }
+  return SEASONS.find((s) => s.active(today)) || null
+}
+
+export function seasonItems(season, products) {
+  return season.items
+    .map((prefix) => products.find((p) => p.slug.startsWith(prefix) && p.image))
+    .filter(Boolean)
+}

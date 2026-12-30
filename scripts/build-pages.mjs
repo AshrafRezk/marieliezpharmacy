@@ -10,6 +10,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildWhatsAppUrl } from '../src/config.js'
+import { SEASONS, seasonItems } from '../src/data/seasons.js'
 import {
   COLLECTIONS,
   REQUEST_ITEMS,
@@ -211,6 +212,30 @@ for (const c of COLLECTIONS) {
     graph: [itemList(list)],
     body: `<h1>${esc(c.title)}</h1><p lang="ar" dir="rtl" class="ar">${esc(c.ar)}</p>
 <p class="intro">${esc(c.intro)} We list ${list.length} products, ${range(list)}.</p>${priceNote}<ul class="grid">${list.map(card).join('')}</ul>`,
+  })
+}
+
+/* Seasonal topics: evergreen pages, so they are already indexed when the season arrives */
+for (const s of SEASONS) {
+  const list = seasonItems(s, products)
+  if (list.length !== s.items.length) {
+    const missing = s.items.filter((prefix) => !products.some((p) => p.slug.startsWith(prefix) && p.image))
+    console.warn(`Season ${s.id}: not in catalog:`, missing)
+  }
+  if (!s.page) continue
+  const path = `/shop/${s.page}/`
+  const title = `${s.shelf.en} in Egypt`
+  topicIndex.push([title, path, list.length, range(list)])
+  writePage(path, {
+    title,
+    description: `${s.lead.en} ${list.length} products from Marieliez Pharmacy in Cairo, ${range(list)}.`,
+    image: list[0].image,
+    trail: [['Shop', '/'], [title, path]],
+    graph: [itemList(list)],
+    body: `<h1>${esc(title)}</h1><p lang="ar" dir="rtl" class="ar">${esc(s.shelf.ar)}</p>
+<p class="intro">${esc(s.lead.en)} ${list.length} products, ${range(list)}.${
+      list.some(isPharmacistOnly) ? ' Speak to our pharmacist before using any medicine.' : ''
+    }</p>${priceNote}<ul class="grid">${list.map(card).join('')}</ul>`,
   })
 }
 

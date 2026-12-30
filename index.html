@@ -386,6 +386,7 @@
         </button>
       </div>
       <nav class="dept-nav" data-i18n-aria="store.navAria" aria-label="Departments">
+        <a class="is-hot" href="#shop" data-listing-shelf="season" data-season-nav hidden></a>
         <a class="is-hot" href="/trending/" data-listing-shelf="trending" data-i18n="store.trending">Trending</a>
         <a class="is-hot" href="#shop" data-listing-shelf="offers" data-i18n="store.offers">Offers</a>
         <a href="/c/skincare/" data-listing-category="skincare" data-i18n="cat.skincare">Skincare</a>
@@ -407,10 +408,10 @@
       <section class="store-hero" id="top">
         <div class="hero-main">
           <div class="hero-copy">
-            <h1 data-i18n="store.heroTitle">Your pharmacy, delivered.</h1>
-            <p data-i18n="store.heroLead">Over 2,300 products. Add to cart, send on WhatsApp, done.</p>
+            <h1 data-i18n="store.heroTitle" data-hero-title>Your pharmacy, delivered.</h1>
+            <p data-i18n="store.heroLead" data-hero-lead>Over 2,300 products. Add to cart, send on WhatsApp, done.</p>
             <div class="hero-buttons">
-              <a class="btn btn-filled" href="#shelf-trending"><span data-i18n="store.heroCta">Shop what’s trending</span></a>
+              <a class="btn btn-filled" href="#shelf-trending" data-hero-cta><span data-i18n="store.heroCta">Shop what’s trending</span></a>
               <a class="btn hero-ghost" href="#shop" data-listing-category="all"><span data-i18n="store.heroAll">All products</span></a>
             </div>
           </div>
@@ -425,6 +426,8 @@
           <span data-i18n="store.tileRxSub">Send a photo on WhatsApp</span>
         </a>
       </section>
+
+      <div data-shelf-lead></div>
 
       <section class="store-section" aria-labelledby="dept-title">
         <h2 id="dept-title" data-i18n="store.departments">Shop by department</h2>

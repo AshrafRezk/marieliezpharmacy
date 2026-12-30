@@ -97,7 +97,10 @@ export const DEPARTMENTS = [
 const PHARMACIST_ONLY =
   /hydroquinone|tretinoin|isotretinoin|clobetasol|betamethasone|mometasone|fluocinolone|minoxidil|antibiotic|sildenafil/i
 
-/** Medicines are listed for ordering but never featured or given a promotional page. */
+/**
+ * Medicines can be ordered but get no promotional page and stay out of the automatic shelves.
+ * Only hand-picked over-the-counter items (seasons.js) appear on the home page.
+ */
 export function isPharmacistOnly(product) {
   return (
     product.categorySlug === 'medicines' ||

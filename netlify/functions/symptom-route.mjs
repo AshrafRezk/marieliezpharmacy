@@ -117,28 +117,47 @@ function normalizeRoute(data) {
   return { kind: 'none' }
 }
 
+/** Tried in order; providers retire models, so one failing must not take the assistant down. */
+const GROQ_MODELS = [
+  ...new Set(
+    [process.env.GROQ_MODEL, 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile'].filter(Boolean),
+  ),
+]
+
 async function callGroq(text, lang) {
   const key = process.env.GROQ_API_KEY
   if (!key) return null
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: process.env.GROQ_MODEL || 'llama-3.1-8b-instant',
-      temperature: 0.2,
-      max_tokens: 400,
-      messages: [
-        { role: 'system', content: SYSTEM },
-        { role: 'user', content: `lang=${lang}\ntext=${text}` },
-      ],
-    }),
-  })
-  if (!res.ok) return null
-  const payload = await res.json()
-  return parseModelJson(payload?.choices?.[0]?.message?.content)
+  for (const model of GROQ_MODELS) {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.2,
+        // gpt-oss models spend part of this on reasoning.
+        max_completion_tokens: 1000,
+        ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
+        messages: [
+          { role: 'system', content: SYSTEM },
+          { role: 'user', content: `lang=${lang}\ntext=${text}` },
+        ],
+      }),
+    })
+    if (!res.ok) {
+      const { error } = await res.json().catch(() => ({}))
+      console.error('groq', model, res.status, error?.code || error?.type || 'unknown')
+      if (res.status === 401) return null
+      continue
+    }
+    const payload = await res.json()
+    const route = parseModelJson(payload?.choices?.[0]?.message?.content)
+    if (route) return route
+    console.error('groq', model, 'unusable reply')
+  }
+  return null
 }
 
 async function callGemini(text, lang) {
@@ -196,7 +215,8 @@ export async function handler(event) {
     const raw = (await callGroq(text, lang)) || (await callGemini(text, lang))
     if (!raw) return response(502, { error: 'upstream', kind: 'none' })
     return response(200, normalizeRoute(raw))
-  } catch {
+  } catch (err) {
+    console.error('symptom-route', err?.name)
     return response(502, { error: 'upstream', kind: 'none' })
   }
 }

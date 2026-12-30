@@ -17,6 +17,7 @@ import {
   pickBySlug,
   sizedImage,
 } from './data/storefront.js'
+import { SEASONS, seasonFor, seasonItems } from './data/seasons.js'
 import { categoryLabel, getLang, onLangChange, t } from './i18n.js'
 import {
   getGeolocationPermissionState,
@@ -85,6 +86,22 @@ const state = {
   },
 }
 
+/** Today's season, or the one asked for with ?season=<id> (?season=none turns it off). */
+const season = (() => {
+  const asked = new URLSearchParams(window.location.search).get('season')
+  if (asked === 'none') return null
+  return SEASONS.find((s) => s.id === asked) || seasonFor()
+})()
+
+const shelves = season
+  ? [
+      { id: 'season', pick: (all) => seasonItems(season, all), listing: { shelf: 'season' } },
+      ...SHELVES,
+    ]
+  : SHELVES
+
+const shelfTitle = (id) => (id === 'season' ? season.shelf[getLang()] : t(`shelf.${id}`))
+
 /** @type {ReturnType<typeof initSymptomBot> | null} */
 let symptomBot = null
 
@@ -147,7 +164,7 @@ function featuredOrder(products) {
 function listedProducts() {
   const { category, subcategory, query, maxPrice, shelf } = state.listing
   let list = shelf
-    ? SHELVES.find((s) => s.id === shelf).pick(state.products)
+    ? shelves.find((s) => s.id === shelf).pick(state.products)
     : searchProducts(state.products, query, { category })
   if (subcategory) list = list.filter((p) => p.subcategorySlug === subcategory)
   if (maxPrice) list = list.filter((p) => p.price <= maxPrice && !isPharmacistOnly(p))
@@ -163,7 +180,7 @@ function listedProducts() {
 
 function listingTitle() {
   const { category, subcategory, query, maxPrice, shelf } = state.listing
-  if (shelf) return t(`shelf.${shelf}`)
+  if (shelf) return shelfTitle(shelf)
   if (query) return t('store.resultsFor', { q: query })
   if (maxPrice) return t('store.under', { n: maxPrice })
   const cat = state.categories.find((c) => c.slug === category)
@@ -303,13 +320,27 @@ function renderListing() {
   more.hidden = slice.length >= all.length
 }
 
-function renderStorefront() {
-  if (!state.catalogReady) return
-  const bySlug = new Map(state.products.map((p) => [p.slug, p]))
+function renderSeason() {
+  if (!season) return
+  const lang = getLang()
+  document.documentElement.dataset.season = season.id
+  $('[data-hero-title]').textContent = season.title[lang]
+  $('[data-hero-lead]').textContent = season.lead[lang]
+  const cta = $('[data-hero-cta]')
+  cta.href = '#shelf-season'
+  cta.querySelector('span').textContent = season.shelf[lang]
+  const nav = $('[data-season-nav]')
+  nav.hidden = false
+  nav.textContent = season.shelf[lang]
+}
 
-  $('[data-hero-products]').innerHTML = TRENDING_SLUGS.slice(0, 3)
-    .map((slug) => bySlug.get(slug))
-    .filter(Boolean)
+function renderStorefront() {
+  renderSeason()
+  if (!state.catalogReady) return
+
+  $('[data-hero-products]').innerHTML = shelves[0]
+    .pick(state.products)
+    .slice(0, 3)
     .map((p) => `<img src="${escapeHtml(sizedImage(p.image, 400))}" alt="" width="400" height="400" />`)
     .join('')
 
@@ -330,39 +361,42 @@ function renderStorefront() {
   renderShelves()
 }
 
+function shelfHtml({ id, items, more }) {
+  if (!items.length) return ''
+  return `
+  <section class="store-section shelf" id="shelf-${id}" aria-labelledby="shelf-title-${id}">
+    <div class="shelf-head">
+      <h2 id="shelf-title-${id}">${escapeHtml(shelfTitle(id))}</h2>
+      ${more ? `<button type="button" class="text-btn" data-shelf-all="${id}">${escapeHtml(t('store.seeAll'))}</button>` : ''}
+      ${
+        id === 'picked' || id === 'again'
+          ? `<p class="shelf-note">${escapeHtml(t(`shelf.${id}Note`))} <button type="button" data-shelf-forget="${id}">${escapeHtml(t('shelf.forget'))}</button></p>`
+          : ''
+      }
+      <div class="shelf-arrows">
+        <button type="button" data-shelf-scroll="-1" aria-label="${escapeHtml(t('shelf.prev'))}">‹</button>
+        <button type="button" data-shelf-scroll="1" aria-label="${escapeHtml(t('shelf.next'))}">›</button>
+      </div>
+    </div>
+    <div class="shelf-track">${items.map(productCard).join('')}</div>
+  </section>`
+}
+
 function renderShelves() {
   if (!state.catalogReady) return
   const again = readStore(LAST_ORDER_KEY, []).map?.(productById).filter(Boolean) || []
-  const shelves = SHELVES.map((s) => ({ id: s.id, items: s.pick(state.products), more: true }))
+  const toRow = (s) => ({ id: s.id, items: s.pick(state.products), more: true })
+  const rows = SHELVES.map(toRow)
   const picked = pickForShopper(
     state.products,
     new Set([...Object.keys(state.cart), ...again.map((p) => p.id)]),
   )
-  if (picked.length >= 4) shelves.unshift({ id: 'picked', items: picked, more: false })
-  if (again.length) shelves.unshift({ id: 'again', items: again, more: false })
+  if (picked.length >= 4) rows.unshift({ id: 'picked', items: picked, more: false })
+  if (again.length) rows.unshift({ id: 'again', items: again, more: false })
 
-  $('[data-shelves]').innerHTML = shelves
-    .filter((s) => s.items.length)
-    .map(
-      ({ id, items, more }) => `
-      <section class="store-section shelf" id="shelf-${id}" aria-labelledby="shelf-title-${id}">
-        <div class="shelf-head">
-          <h2 id="shelf-title-${id}">${escapeHtml(t(`shelf.${id}`))}</h2>
-          ${more ? `<button type="button" class="text-btn" data-shelf-all="${id}">${escapeHtml(t('store.seeAll'))}</button>` : ''}
-          ${
-            id === 'picked' || id === 'again'
-              ? `<p class="shelf-note">${escapeHtml(t(`shelf.${id}Note`))} <button type="button" data-shelf-forget="${id}">${escapeHtml(t('shelf.forget'))}</button></p>`
-              : ''
-          }
-          <div class="shelf-arrows">
-            <button type="button" data-shelf-scroll="-1" aria-label="${escapeHtml(t('shelf.prev'))}">‹</button>
-            <button type="button" data-shelf-scroll="1" aria-label="${escapeHtml(t('shelf.next'))}">›</button>
-          </div>
-        </div>
-        <div class="shelf-track">${items.map(productCard).join('')}</div>
-      </section>`,
-    )
-    .join('')
+  // The season's row sits right under the banner; everything else follows the departments.
+  $('[data-shelf-lead]').innerHTML = season ? shelfHtml(toRow(shelves[0])) : ''
+  $('[data-shelves]').innerHTML = rows.map(shelfHtml).join('')
 }
 
 function renderRequests() {
@@ -872,9 +906,9 @@ function wireShop() {
     const brand = event.target.closest('[data-brand]')?.dataset.brand
     if (brand) openListing({ query: brand })
   })
-  $('[data-shelves]')?.addEventListener('click', (event) => {
+  const onShelfClick = (event) => {
     const all = event.target.closest('[data-shelf-all]')?.dataset.shelfAll
-    if (all) return openListing(SHELVES.find((s) => s.id === all).listing)
+    if (all) return openListing(shelves.find((s) => s.id === all).listing)
     const forget = event.target.closest('[data-shelf-forget]')?.dataset.shelfForget
     if (forget) {
       if (forget === 'picked') forgetTaste()
@@ -888,7 +922,9 @@ function wireShop() {
     const track = event.target.closest('.shelf').querySelector('.shelf-track')
     const rtl = document.documentElement.dir === 'rtl' ? -1 : 1
     track.scrollBy({ left: dir * rtl * track.clientWidth * 0.85, behavior: 'smooth' })
-  })
+  }
+  $('[data-shelf-lead]')?.addEventListener('click', onShelfClick)
+  $('[data-shelves]')?.addEventListener('click', onShelfClick)
 
   const dialog = document.getElementById('product-dialog')
   dialog?.addEventListener('click', (event) => {

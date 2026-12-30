@@ -337,6 +337,121 @@ html[data-theme="light"] :is(.dept-nav a.is-hot, .suggest-all, .shelf-head .text
   color: #0b3b36;
 }
 
+/* -- Seasons (data-season is set from today's date, see data/seasons.js) -- */
+[data-season] .hero-main {
+  position: relative;
+}
+
+[data-season] .hero-main > * {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-season="ramadan"] { --store-ink: #241a4d; }
+[data-season="eid-fitr"] { --store-ink: #0c4a4e; }
+[data-season="eid-adha"] { --store-ink: #4a2c17; }
+[data-season="christmas"] { --store-ink: #7a1420; }
+[data-season="valentine"] { --store-ink: #7d1740; }
+[data-season="mothers-day"] { --store-ink: #6a2c5c; }
+[data-season="summer"] { --store-ink: #07506b; }
+[data-season="school"] { --store-ink: #1d3b78; }
+[data-season="winter"] { --store-ink: #1b3a52; }
+
+[data-season] :is(.hero-main p, .promo-strip a) {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+[data-season] .store-hero .btn-filled {
+  background: #ffe2a0;
+  color: #33230a;
+}
+
+[data-season] .hero-main::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
+
+/* Crescent and star, in the corner opposite the text */
+:is([data-season="ramadan"], [data-season="eid-fitr"], [data-season="eid-adha"]) .hero-main::before {
+  inset: 1rem 1.25rem auto auto;
+  width: 5.5rem;
+  aspect-ratio: 1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23ffd98a'%3E%3Cpath d='M62 8a44 44 0 1 0 30 62A37 37 0 0 1 62 8Z'/%3E%3Cpath d='m76 26 4 9 10 1-8 6 3 10-9-6-9 6 3-10-8-6 10-1z'/%3E%3C/svg%3E");
+}
+
+[dir="rtl"]:is([data-season="ramadan"], [data-season="eid-fitr"], [data-season="eid-adha"]) .hero-main::before {
+  inset: 1rem auto auto 1.25rem;
+  scale: -1 1;
+}
+
+/* String lights, with snow on the products' side so it never crosses the text */
+[data-season="christmas"] .hero-main {
+  padding-top: 3rem;
+}
+
+[data-season="christmas"] .hero-main::before {
+  background-image:
+    radial-gradient(circle, #ffd25e 0 4px, rgba(255, 210, 94, 0.25) 5px 9px, transparent 10px),
+    radial-gradient(circle, #7fe0a6 0 4px, rgba(127, 224, 166, 0.25) 5px 9px, transparent 10px);
+  background-position: 0 0, 36px 4px;
+  background-repeat: repeat-x;
+  background-size: 72px 22px;
+}
+
+[data-season="christmas"] .hero-products::before {
+  content: "";
+  position: absolute;
+  inset: -20rem -3rem;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 2px, transparent 3px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.35) 0 1.5px, transparent 2.5px);
+  background-position: 0 0, 40px 60px;
+  background-size: 110px 130px, 90px 100px;
+}
+
+@media (max-width: 47.99rem) {
+  [data-season="christmas"] .hero-products::before {
+    inset: 0 -3rem -3rem;
+  }
+
+  :is([data-season="ramadan"], [data-season="eid-fitr"], [data-season="eid-adha"]) .hero-main h1 {
+    padding-inline-end: 4.5rem;
+  }
+
+  :is([data-season="ramadan"], [data-season="eid-fitr"], [data-season="eid-adha"]) .hero-main::before {
+    width: 4rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-season="christmas"] .hero-products::before {
+    animation: season-snow 14s linear infinite;
+  }
+}
+
+@keyframes season-snow {
+  to {
+    background-position: 0 130px, 40px 160px;
+  }
+}
+
+/* Sun */
+[data-season="summer"] .hero-main::before {
+  background-image: radial-gradient(circle at 100% 0, #ffc94d 0 5.5rem, rgba(255, 201, 77, 0.28) 5.6rem 8.5rem, rgba(255, 201, 77, 0.12) 8.6rem 12rem, transparent 12.1rem);
+}
+
+/* Soft petals */
+:is([data-season="valentine"], [data-season="mothers-day"]) .hero-main::before {
+  background-image:
+    radial-gradient(circle at 96% 8%, rgba(255, 180, 205, 0.42) 0 5rem, transparent 5.1rem),
+    radial-gradient(circle at 82% 104%, rgba(255, 215, 170, 0.28) 0 6rem, transparent 6.1rem);
+}
+
 /* -- Departments, brands -- */
 .dept-grid {
   display: grid;

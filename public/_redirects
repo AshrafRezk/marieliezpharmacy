@@ -1,2 +1,5 @@
+# This file is read before netlify.toml, so the function route must be here too.
+/api/symptom-route  /.netlify/functions/symptom-route  200!
+
 # SPA fallback (Netlify + Cloudflare Pages)
 /*    /index.html   200
