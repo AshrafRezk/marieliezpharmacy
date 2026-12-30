@@ -420,6 +420,7 @@ html[data-theme="light"] :is(.dept-nav a.is-hot, .suggest-all, .shelf-head .text
   }
 
   :is([data-season="ramadan"], [data-season="eid-fitr"], [data-season="eid-adha"]) .hero-main h1 {
+    min-height: 3.25rem;
     padding-inline-end: 4.5rem;
   }
 
