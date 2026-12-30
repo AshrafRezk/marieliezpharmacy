@@ -472,6 +472,12 @@ export const STRINGS = {
     ar: 'نوفّر مستحضرات ديرمو وعناية بالشعر من Vichy وKérastase وLa Roche-Posay وL\'Oréal وخطوط مشابهة. اسأل الصيدلي في الفرع ليوجّهك.',
   },
 
+  'faq.q6': { en: 'Do you deliver 24 hours?', ar: 'هل التوصيل متاح ٢٤ ساعة؟' },
+  'faq.a6': {
+    en: 'Yes. We deliver 24/7 in New Cairo (Tagamoa), Nasr City and El Katameya. See <a class="inline-link" href="/pharmacy/">the pharmacy nearest to you</a>.',
+    ar: 'نعم، نوصّل على مدار ٢٤ ساعة في التجمع ومدينة نصر والقطامية. شوف <a class="inline-link" href="/ar/pharmacy/">أقرب فرع ليك</a>.',
+  },
+
   'visit.eyebrow': { en: 'Visit us', ar: 'زورنا' },
   'visit.title': {
     en: 'We’re ready when you need us',
@@ -632,6 +638,9 @@ export function onLangChange(fn) {
 export function initI18n() {
   let saved = 'en'
   try {
+    // Arabic landing pages link here with ?lang=ar.
+    const asked = new URLSearchParams(window.location.search).get('lang')
+    if (asked === 'ar' || asked === 'en') localStorage.setItem(LANG_KEY, asked)
     const raw = localStorage.getItem(LANG_KEY)
     if (raw === 'ar' || raw === 'en') saved = raw
   } catch {

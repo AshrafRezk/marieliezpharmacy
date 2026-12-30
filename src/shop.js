@@ -13,6 +13,7 @@ import {
   SHELVES,
   SITE_URL,
   TRENDING_SLUGS,
+  hasPage,
   isPharmacistOnly,
   pickBySlug,
   sizedImage,
@@ -64,6 +65,9 @@ function writeStore(key, value) {
 
 const EMPTY_LISTING = { category: 'all', subcategory: '', query: '', maxPrice: 0, shelf: '' }
 
+/** Labels are `cart.pay.<id>`; the radio buttons are in index.html. */
+const PAYMENT_METHODS = ['cash', 'card', 'instapay']
+
 const savedDelivery = readStore(DELIVERY_KEY, {})
 
 const state = {
@@ -80,6 +84,7 @@ const state = {
   delivery: {
     name: String(savedDelivery.name || ''),
     address: String(savedDelivery.address || ''),
+    payment: PAYMENT_METHODS.includes(savedDelivery.payment) ? savedDelivery.payment : 'cash',
     notes: '',
     lat: null,
     lng: null,
@@ -479,9 +484,9 @@ function renderCart() {
 /* -- Product window -- */
 
 function productLink(product) {
-  return isPharmacistOnly(product)
-    ? `${SITE_URL}/?p=${encodeURIComponent(product.slug)}`
-    : `${SITE_URL}/p/${product.slug}/`
+  return hasPage(product)
+    ? `${SITE_URL}/p/${product.slug}/`
+    : `${SITE_URL}/?p=${encodeURIComponent(product.slug)}`
 }
 
 function openProduct(id) {
@@ -577,6 +582,7 @@ function readDeliveryFields() {
   state.delivery.name = $('[data-cart-name]')?.value.trim() || ''
   state.delivery.address = $('[data-cart-address]')?.value.trim() || ''
   state.delivery.notes = $('[data-cart-notes]')?.value.trim() || ''
+  state.delivery.payment = $('[name="payment"]:checked')?.value || 'cash'
 }
 
 function branchLabel(branch) {
@@ -638,6 +644,11 @@ function buildOrderMessage() {
     if (closest) {
       parts.push(`${t('cart.orderBranch')} ${branchLabel(closest)}`)
     }
+    parts.push('')
+  }
+
+  if (rows.length) {
+    parts.push(`${t('cart.orderPay')} ${t(`cart.pay.${state.delivery.payment}`)}`)
     parts.push('')
   }
 
@@ -756,8 +767,8 @@ function sendOrderOnWhatsApp() {
     $('[data-cart-name]')?.focus()
     return
   }
-  const { name, address } = state.delivery
-  writeStore(DELIVERY_KEY, { name, address })
+  const { name, address, payment } = state.delivery
+  writeStore(DELIVERY_KEY, { name, address, payment })
   const ids = cartLines().map(({ product }) => product.id)
   if (ids.length) writeStore(LAST_ORDER_KEY, ids)
   window.open(buildWhatsAppUrl(buildOrderMessage(), orderBranchId()), '_blank', 'noopener,noreferrer')
@@ -966,6 +977,7 @@ function wireCart() {
   const form = $('[data-cart-form]')
   $('[data-cart-name]').value = state.delivery.name
   $('[data-cart-address]').value = state.delivery.address
+  $(`[name="payment"][value="${state.delivery.payment}"]`).checked = true
   form?.addEventListener('submit', (event) => {
     event.preventDefault()
     sendOrderOnWhatsApp()
@@ -989,10 +1001,13 @@ function refreshShopUi() {
 function applyDeepLink() {
   const params = new URLSearchParams(window.location.search)
   const find = (slug) => slug && state.products.find((p) => p.slug === slug)
-  const add = find(params.get('add'))
+  // One product, or several: ?add=slug-one,slug-two
+  const add = (params.get('add') || '').split(',').slice(0, 30).map(find).filter(Boolean)
   const view = find(params.get('p'))
-  if (add) {
-    setCartQty(add.id, (state.cart[add.id] || 0) + 1)
+  if (add.length) {
+    add.forEach((p) => setCartQty(p.id, (state.cart[p.id] || 0) + 1))
+    openCart()
+  } else if (params.has('cart')) {
     openCart()
   } else if (view) {
     openProduct(view.id)
@@ -1000,7 +1015,7 @@ function applyDeepLink() {
     openListing({ query: params.get('q').trim() })
   } else if (state.categories.some((c) => c.slug === params.get('cat'))) {
     openListing({ category: params.get('cat') })
-  } else {
+  } else if (!params.has('lang')) {
     return
   }
   // Drop the parameters so a refresh does not add the item twice.

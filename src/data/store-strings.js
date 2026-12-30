@@ -94,6 +94,11 @@ export const STORE_STRINGS = {
     en: 'Area or compound, street, building, floor',
     ar: 'المنطقة أو الكمباوند، الشارع، العمارة، الدور',
   },
+  'cart.payTitle': { en: 'How would you like to pay?', ar: 'تحب تدفع إزاي؟' },
+  'cart.pay.cash': { en: 'Cash on delivery', ar: 'كاش عند الاستلام' },
+  'cart.pay.card': { en: 'Courier’s credit card machine', ar: 'ماكينة فيزا مع المندوب' },
+  'cart.pay.instapay': { en: 'InstaPay', ar: 'إنستاباي' },
+  'cart.orderPay': { en: 'Payment method:', ar: 'طريقة الدفع:' },
   'cart.addNote': { en: 'Add a note', ar: 'ضيف ملاحظة' },
   'cart.saved': {
     en: 'We remember these on this device for next time.',
@@ -106,8 +111,8 @@ export const STORE_STRINGS = {
   },
   'cart.clear': { en: 'Empty cart', ar: 'فضّي السلة' },
   'cart.payNote': {
-    en: 'No payment here. We confirm price and delivery on WhatsApp.',
-    ar: 'مفيش دفع هنا. هنأكد السعر والتوصيل على واتساب.',
+    en: 'Nothing is charged here. We confirm price and delivery on WhatsApp first.',
+    ar: 'مش هتدفع حاجة هنا. هنأكد السعر والتوصيل على واتساب الأول.',
   },
 
   'care.video': { en: 'Watch a hello from the owners', ar: 'شوف كلمة من أصحاب الصيدلية' },
@@ -120,5 +125,7 @@ export const STORE_STRINGS = {
   },
   'cloud.cta': { en: 'Start a project', ar: 'ابدأ مشروعك' },
   'cloud.visit': { en: 'Visit cloudastick.com', ar: 'زور cloudastick.com' },
+  'footer.areas': { en: 'Our pharmacies', ar: 'فروعنا' },
+  'footer.brands': { en: 'All brands', ar: 'كل الماركات' },
   'footer.shopTopics': { en: 'Shop by topic', ar: 'تسوّق حسب الموضوع' },
 }

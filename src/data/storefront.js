@@ -95,17 +95,38 @@ export const DEPARTMENTS = [
 ]
 
 const PHARMACIST_ONLY =
-  /hydroquinone|tretinoin|isotretinoin|clobetasol|betamethasone|mometasone|fluocinolone|minoxidil|antibiotic|sildenafil/i
+  /hydroquinone|tretinoin|isotretinoin|clobetasol|betamethasone|mometasone|fluocinolone|minoxidil|antibiotic|silden|tadala?f|copadtada|virecta|vardenafil|dapoxetine|adapalene|azelaic|orlistat|alfacalcidol|thiotacid|methyltechno|tolero|moventor|amikacin|phenytoin|sulfadia|iruxol|conazole|clindamycin|policresulen|flugenil|intramuscular|intravenous|injection ampoule/i
+
+const MEDICINE_SUBCATEGORIES = ['baby-infant-medicines', 'contraceptives']
 
 /**
- * Medicines can be ordered but get no promotional page and stay out of the automatic shelves.
+ * Medicines can be ordered but are never promoted and stay out of the automatic shelves.
  * Only hand-picked over-the-counter items (seasons.js) appear on the home page.
  */
 export function isPharmacistOnly(product) {
   return (
     product.categorySlug === 'medicines' ||
-    product.subcategorySlug === 'baby-infant-medicines' ||
+    MEDICINE_SUBCATEGORIES.includes(product.subcategorySlug) ||
     PHARMACIST_ONLY.test(product.title)
+  )
+}
+
+/** Everyday products from the medicine aisles that people buy without a prescription. */
+const OVER_THE_COUNTER =
+  /panadol|\badol\b|paracetamol|\bcetal\b|gaviscon|maalox|epicogel|disflatyl|flatidyl|simethicone|simedill|spasulance|fawar|glycodal|eucarbon|movicol|agiolax|glycerin|digest eze|digestin|rotadigest|neo carbon|strepsils|physiomer|sinomarin|sea ?water|ectonex|otrivin|sodium chloride|gelinose|mentholated inhaler|ivy|guava|bronchicum|sinupret|hot water bag|massage|cooling gel|fever gel|freeze|moov|movelex|rheumatizen|thermo ?gel|hot capsicum|blister plasters|voltaren emulgel|systane|\bblink\b|polyfresh|hyfresh|lubri|tears guard|lacritears|solofresh|carbamide 10|zincoderm|sekem|baby d drops|vitamin c|aqua plus|easycol|my-sweet|baby water|cystone|supplement/i
+const NEEDS_A_PHARMACIST =
+  /ampoule|injection|pseudoephedrine|chlorzoxazone|chlorpheniramine|diphenhydramine|lidocaine|mebeverine|alverine|spasmodigestin/i
+
+/**
+ * Whether the product gets its own public page. Medicines only do when they are
+ * over the counter, and then as plain price information with a pharmacist note.
+ */
+export function hasPage(product) {
+  if (!isPharmacistOnly(product)) return true
+  return (
+    OVER_THE_COUNTER.test(product.title) &&
+    !PHARMACIST_ONLY.test(product.title) &&
+    !NEEDS_A_PHARMACIST.test(product.title)
   )
 }
 

@@ -1,15 +1,17 @@
 /**
  * Static landing pages, written into the build output after `vite build`.
  * Search engines and AI assistants mostly don't run JavaScript, so the catalog
- * needs plain HTML: /p/<product>/, /c/<category>/, /shop/<topic>/ and /trending/.
- * Also writes sitemap.xml and appends the page index to llms.txt.
+ * needs plain HTML: /p/<product>/, /c/<category>/, /shop/<topic>/, /brand/<brand>/,
+ * /pharmacy/<area>/ and /trending/, with Arabic versions of the hub pages under /ar/.
+ * Also writes 404.html, sitemap.xml, llms.txt and llms-full.txt.
  *
  * Usage: node scripts/build-pages.mjs [outDir]
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildWhatsAppUrl } from '../src/config.js'
+import { buildWhatsAppUrl, getBranchPhones, haversineKm, mapsLocationUrl } from '../src/config.js'
+import { compounds } from '../src/data/compounds.js'
 import { SEASONS, seasonItems } from '../src/data/seasons.js'
 import {
   COLLECTIONS,
@@ -17,21 +19,25 @@ import {
   SITE_URL,
   TRENDING_SLUGS,
   cloudastickUrl,
+  hasPage,
   isPharmacistOnly,
   pickBySlug,
   sizedImage,
 } from '../src/data/storefront.js'
+import { BRANCHES, BRANDS, CATEGORY_AR } from './landing-data.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = process.argv[2] || join(ROOT, 'dist')
 const catalog = JSON.parse(readFileSync(join(ROOT, 'public/data/products.json'), 'utf8'))
 const products = catalog.products
-const checked = new Date(catalog.scrapedAt).toLocaleDateString('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
+const checkedOn = (locale) =>
+  new Date(catalog.scrapedAt).toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+const checked = checkedOn('en-GB')
 
 const esc = (v) =>
   String(v ?? '')
@@ -40,16 +46,98 @@ const esc = (v) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
 const json = (data) => JSON.stringify(data).replaceAll('<', '\\u003c')
-const price = (p) => `~ EGP ${Number(p.price).toLocaleString('en-US')}`
+const slugify = (name) => name.toLowerCase().replace(/&/g, 'and').replace(/['.]/g, '').replace(/[^a-z0-9]+/g, '-')
 
-const urls = [`${SITE_URL}/`]
+/* -- Copy shared by every page, per language -- */
+
+const T = {
+  en: {
+    home: '/',
+    shop: 'Shop',
+    brandName: 'Marieliez Pharmacy',
+    search: 'Search products',
+    searchBtn: 'Search',
+    add: 'Add to cart',
+    other: 'العربية',
+    order: 'Order on WhatsApp',
+    promise: '24/7 delivery in New Cairo, Nasr City and El Katameya. Pay cash, card or InstaPay.',
+    steps: [
+      'Add what you need to the cart.',
+      'Type your name and address, and choose how to pay.',
+      'Send it on WhatsApp. We confirm price and delivery before anything is charged.',
+    ],
+    stepsTitle: 'How ordering works',
+    note: `Prices are approximate, last checked ${checked}, and exclude delivery. We confirm the final price and availability on WhatsApp.`,
+    medicine: 'Speak to our pharmacist before using any medicine; some need a prescription.',
+    topics: 'Shop by topic',
+    areas: 'Our pharmacies',
+    trending: 'Trending products',
+    brands: 'All brands',
+    built: ['Built by', 'a Salesforce partner since 2016.', 'Want a store like this?'],
+    money: (n) => `EGP ${Number(n).toLocaleString('en-US')}`,
+    range: (a, b) => `about EGP ${a.toLocaleString('en-US')} to EGP ${b.toLocaleString('en-US')}`,
+    hello: 'Hello Marieliez Pharmacy, I would like to order.',
+  },
+  ar: {
+    home: '/ar/',
+    shop: 'المتجر',
+    brandName: 'صيدلية ماريليز',
+    search: 'دوّر على منتج',
+    searchBtn: 'بحث',
+    add: 'ضيف للسلة',
+    other: 'English',
+    order: 'اطلب على واتساب',
+    promise: 'توصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية. ادفع كاش أو فيزا أو إنستاباي.',
+    steps: [
+      'ضيف اللي محتاجه للسلة.',
+      'اكتب اسمك وعنوانك واختار طريقة الدفع.',
+      'ابعت الطلب على واتساب، وهنأكد السعر والتوصيل قبل أي دفع.',
+    ],
+    stepsTitle: 'الطلب إزاي؟',
+    note: `الأسعار تقريبية، آخر مراجعة ${checkedOn('ar-EG')}، ومن غير التوصيل. بنأكد السعر النهائي والتوفر على واتساب.`,
+    medicine: 'اسأل الصيدلي قبل استخدام أي دواء، وبعض الأدوية محتاجة روشتة.',
+    topics: 'تسوّق حسب الموضوع',
+    areas: 'فروعنا',
+    trending: 'منتجات الترند',
+    brands: 'كل الماركات',
+    built: ['تنفيذ', 'شريك Salesforce من ٢٠١٦.', 'عايز متجر زي ده؟'],
+    money: (n) => `${Number(n).toLocaleString('ar-EG')} جنيه`,
+    range: (a, b) => `من حوالي ${a.toLocaleString('ar-EG')} لـ ${b.toLocaleString('ar-EG')} جنيه`,
+    hello: 'أهلاً صيدلية ماريليز، عايز أطلب.',
+  },
+}
+
+const range = (list, lang = 'en') => {
+  const prices = list.map((p) => p.price)
+  return T[lang].range(Math.min(...prices), Math.max(...prices))
+}
+const storeUrl = (lang, query) => `/?${lang === 'ar' ? 'lang=ar&' : ''}${query}`
 
 /** One page per slug; the catalog repeats a couple of products. */
 const pageProducts = new Map()
 for (const p of products) {
-  if (!isPharmacistOnly(p) && p.slug && !pageProducts.has(p.slug)) pageProducts.set(p.slug, p)
+  if (p.slug && hasPage(p) && !pageProducts.has(p.slug)) pageProducts.set(p.slug, p)
 }
-const productHref = (p) => (pageProducts.has(p.slug) ? `/p/${p.slug}/` : `/?p=${encodeURIComponent(p.slug)}`)
+const productHref = (p) =>
+  pageProducts.has(p.slug) ? `/p/${p.slug}/` : `/?p=${encodeURIComponent(p.slug)}`
+
+/* -- Brands -- */
+
+const brands = BRANDS.map(([name, ar, match, topic]) => {
+  const list = [...pageProducts.values()].filter((p) =>
+    match?.title ? match.title.test(p.title) : (match || [name]).includes(p.brand),
+  )
+  return { name, ar, topic, list, slug: slugify(name) }
+})
+for (const b of brands) if (b.list.length < 3) throw new Error(`Brand ${b.name}: only ${b.list.length} products`)
+const brandHref = (b, lang = 'en') =>
+  `${lang === 'ar' ? '/ar' : ''}${b.topic ? `/shop/${b.topic}/` : `/brand/${b.slug}/`}`
+const brandOf = new Map(brands.flatMap((b) => b.list.map((p) => [p.slug, b])))
+
+/* -- Page shell -- */
+
+const urls = [`${SITE_URL}/`]
+const alternates = (en) => ({ en, ar: en === '/' ? '/ar/' : `/ar${en}` })
 
 function crumbs(trail) {
   return {
@@ -63,18 +151,39 @@ function crumbs(trail) {
   }
 }
 
-function writePage(path, { title, description, image, trail, graph = [], body }) {
+/** `alt` ({en, ar} paths) is set only when the page exists in both languages. */
+function writePage(path, { lang = 'en', alt, title, description, image, trail, graph = [], body, file }) {
+  const t = T[lang]
   const url = SITE_URL + path
-  urls.push(url)
-  const topics = COLLECTIONS.map((c) => `<a href="/shop/${c.slug}/">${esc(c.title.split(':')[0])}</a>`)
+  if (!file) urls.push(url)
+  const topics = COLLECTIONS.map(
+    (c) =>
+      `<a href="${lang === 'ar' ? '/ar' : ''}/shop/${c.slug}/">${esc(lang === 'ar' ? c.ar : c.title.split(':')[0])}</a>`,
+  )
+  const areas = BRANCHES.map(
+    (b) => `<a href="${lang === 'ar' ? '/ar' : ''}/pharmacy/${b.path}/">${esc(b[lang].area)}</a>`,
+  )
+  const otherLang = alt ? alt[lang === 'ar' ? 'en' : 'ar'] : T[lang === 'ar' ? 'en' : 'ar'].home
   const html = `<!doctype html>
-<html lang="en">
+<html lang="${lang}"${lang === 'ar' ? ' dir="rtl"' : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} | Marieliez Pharmacy</title>
+<title>${esc(title)} | ${t.brandName}</title>
 <meta name="description" content="${esc(description)}">
-<link rel="canonical" href="${esc(url)}">
+${
+  file
+    ? '<meta name="robots" content="noindex">'
+    : `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<link rel="canonical" href="${esc(url)}">`
+}
+${
+  alt
+    ? `<link rel="alternate" hreflang="en" href="${SITE_URL}${alt.en}">
+<link rel="alternate" hreflang="ar" href="${SITE_URL}${alt.ar}">
+<link rel="alternate" hreflang="x-default" href="${SITE_URL}${alt.en}">`
+    : ''
+}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Marieliez Pharmacy">
 <meta property="og:title" content="${esc(title)}">
@@ -83,37 +192,56 @@ function writePage(path, { title, description, image, trail, graph = [], body })
 <meta property="og:image" content="${esc(image || `${SITE_URL}/logo.png`)}">
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/pages.css">
-<script type="application/ld+json">${json({ '@context': 'https://schema.org', '@graph': [crumbs(trail), ...graph] })}</script>
+<script src="/pages.js" defer></script>
+${trail ? `<script type="application/ld+json">${json({ '@context': 'https://schema.org', '@graph': [crumbs(trail), ...graph] })}</script>` : ''}
 </head>
 <body>
+<p class="promise">${t.promise}</p>
 <header>
-<a class="brand" href="/"><img src="/pwa-192.png" alt="" width="36" height="36">Marieliez Pharmacy</a>
-<form action="/" role="search"><input type="search" name="q" aria-label="Search products" placeholder="Search products"><button>Search</button></form>
+<a class="brand" href="${t.home}"><img src="/pwa-192.png" alt="" width="36" height="36">${t.brandName}</a>
+<form action="/" role="search">${lang === 'ar' ? '<input type="hidden" name="lang" value="ar">' : ''}<input type="search" name="q" aria-label="${t.search}" placeholder="${t.search}"><button>${t.searchBtn}</button></form>
+<a class="lang" href="${otherLang}" lang="${lang === 'ar' ? 'en' : 'ar'}">${t.other}</a>
 </header>
 <main>
-<nav class="crumbs" aria-label="Breadcrumb">${trail
-    .map(([name, href], i) => (i < trail.length - 1 ? `<a href="${esc(href)}">${esc(name)}</a>` : `<span>${esc(name)}</span>`))
-    .join(' / ')}</nav>
+${
+  trail
+    ? `<nav class="crumbs" aria-label="${lang === 'ar' ? 'مسار الصفحة' : 'Breadcrumb'}">${trail
+        .map(([name, href], i) => (i < trail.length - 1 ? `<a href="${esc(href)}">${esc(name)}</a>` : `<span>${esc(name)}</span>`))
+        .join(' / ')}</nav>`
+    : ''
+}
 ${body}
 </main>
 <footer>
-<nav aria-label="Shop by topic"><a href="/trending/">Trending products</a>${topics.join('')}</nav>
-<p>Marieliez Pharmacy: Al Golf (Nasr City), Highland Park Mall (New Cairo) and El Katameya. WhatsApp <a href="https://wa.me/201121111600">+20 112 111 1600</a>.</p>
-<p class="built">Built by <a href="${esc(cloudastickUrl('product_pages'))}">Cloudastick Systems</a>, a Salesforce partner since 2016. <a href="${esc(cloudastickUrl('product_pages', 'contact'))}">Want a store like this?</a></p>
+<nav aria-label="${t.areas}"><strong>${t.areas}</strong>${areas.join('')}</nav>
+<nav aria-label="${t.topics}"><strong>${t.topics}</strong>${lang === 'en' ? `<a href="/trending/">${t.trending}</a>` : ''}${topics.join('')}<a href="${lang === 'ar' ? '/ar' : ''}/brand/">${t.brands}</a></nav>
+<p>${t.brandName}: <a href="https://wa.me/201121111600" dir="ltr">+20 112 111 1600</a></p>
+<p class="built">${t.built[0]} <a href="${esc(cloudastickUrl('product_pages'))}">Cloudastick Systems</a>${lang === 'ar' ? '،' : ','} ${t.built[1]} <a href="${esc(cloudastickUrl('product_pages', 'contact'))}">${t.built[2]}</a></p>
 </footer>
 </body>
 </html>
 `
+  if (file) return writeFileSync(join(OUT, file), html)
   const dir = join(OUT, path)
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'index.html'), html)
 }
 
-const card = (p) => `<li><a href="${esc(productHref(p))}">${
-  p.image ? `<img src="${esc(sizedImage(p.image, 300))}" alt="" width="300" height="300" loading="lazy">` : ''
-}<span>${esc(p.title)}</span></a><strong>${price(p)}</strong><a class="add" href="/?add=${encodeURIComponent(p.slug)}" rel="nofollow">Add to cart</a></li>`
+/* -- Building blocks -- */
 
-const priceNote = `<p class="note">Prices are approximate, last checked ${checked}, and exclude delivery. We confirm the final price and availability on WhatsApp.</p>`
+/** pages.js turns this into an in-page add; without JavaScript it opens the store's cart. */
+const addButton = (p, lang) =>
+  `<a class="add" data-id="${esc(p.id)}" href="${esc(storeUrl(lang, `add=${encodeURIComponent(p.slug)}`))}" rel="nofollow">${T[lang].add}</a>`
+
+const card = (p, lang) => `<li><a href="${esc(productHref(p))}">${
+  p.image ? `<img src="${esc(sizedImage(p.image, 300))}" alt="" width="300" height="300" loading="lazy">` : ''
+}<span dir="ltr">${esc(p.title)}</span></a><strong>~ ${T[lang].money(p.price)}</strong>${addButton(p, lang)}</li>`
+
+const grid = (list, lang = 'en') => `<ul class="grid">${list.map((p) => card(p, lang)).join('')}</ul>`
+const priceNote = (lang = 'en') => `<p class="note">${T[lang].note}</p>`
+const steps = (lang = 'en') =>
+  `<h2>${T[lang].stepsTitle}</h2><ol class="steps">${T[lang].steps.map((s) => `<li>${s}</li>`).join('')}</ol>`
+const linkList = (items) => `<ul class="links">${items.map(([name, href]) => `<li><a href="${esc(href)}">${esc(name)}</a></li>`).join('')}</ul>`
 
 const itemList = (list) => ({
   '@type': 'ItemList',
@@ -126,92 +254,143 @@ const itemList = (list) => ({
   })),
 })
 
-const range = (list) => {
-  const prices = list.map((p) => p.price)
-  return `about EGP ${Math.min(...prices).toLocaleString('en-US')} to EGP ${Math.max(...prices).toLocaleString('en-US')}`
-}
+/** Same questions on the page and in the structured data. */
+const faq = (items) => ({
+  html: items.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join(''),
+  schema: {
+    '@type': 'FAQPage',
+    mainEntity: items.map(([q, a]) => ({
+      '@type': 'Question',
+      name: q,
+      acceptedAnswer: { '@type': 'Answer', text: a },
+    })),
+  },
+})
 
-/* Products */
+/** A product list page in English and Arabic. */
+function writeList(path, list, { en, ar, trailEn = [], trailAr = [], image, medicine }) {
+  const alt = alternates(path)
+  for (const [lang, copy, middle] of [['en', en, trailEn], ['ar', ar, trailAr]]) {
+    const t = T[lang]
+    const warn = medicine || list.some(isPharmacistOnly) ? ` ${t.medicine}` : ''
+    writePage(alt[lang], {
+      lang,
+      alt,
+      title: copy.title,
+      description: copy.description || copy.intro,
+      image: image || list.find((p) => p.image)?.image,
+      trail: [[t.shop, t.home], ...middle, [copy.title, alt[lang]]],
+      graph: [itemList(list)],
+      body: `<h1>${esc(copy.title)}</h1>
+<p class="intro">${esc(copy.intro + warn)}</p>${priceNote(lang)}${grid(list, lang)}${steps(lang)}`,
+    })
+  }
+}
+const arCount = (n) => n.toLocaleString('ar-EG')
+const arOrder = 'ضيف للسلة وابعت الطلب على واتساب، والتوصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية.'
+
+/* -- Products -- */
+
 for (const p of pageProducts.values()) {
-  const similar = products
-    .filter((o) => o.slug !== p.slug && o.subcategorySlug === p.subcategorySlug && pageProducts.has(o.slug))
-    .sort(
-      (a, b) =>
-        (b.brand === p.brand) - (a.brand === p.brand) ||
-        Math.abs(a.price - p.price) - Math.abs(b.price - p.price),
-    )
-    .slice(0, 8)
+  const medicine = isPharmacistOnly(p)
+  const brand = brandOf.get(p.slug)
+  const similar = medicine
+    ? []
+    : products
+        .filter(
+          (o) =>
+            o.slug !== p.slug &&
+            o.subcategorySlug === p.subcategorySlug &&
+            pageProducts.has(o.slug) &&
+            !isPharmacistOnly(o),
+        )
+        .sort(
+          (a, b) =>
+            (b.brand === p.brand) - (a.brand === p.brand) ||
+            Math.abs(a.price - p.price) - Math.abs(b.price - p.price),
+        )
+        .slice(0, 8)
   const path = `/p/${p.slug}/`
   const facts = [
-    p.brand && `Brand: ${p.brand}`,
-    `Category: ${[p.category, p.subcategory].filter(Boolean).join(', ')}`,
-    p.activeIngredients?.length && `Active ingredients: ${p.activeIngredients.join(', ')}`,
-    'Delivery: Nasr City, New Cairo, El Katameya and nearby compounds',
+    brand
+      ? `Brand: <a href="${esc(brandHref(brand))}">${esc(brand.name)}</a>`
+      : p.brand && `Brand: ${esc(p.brand)}`,
+    `Category: ${esc([p.category, p.subcategory].filter(Boolean).join(', '))}`,
+    p.activeIngredients?.length && `Active ingredients: ${esc(p.activeIngredients.join(', '))}`,
+    'Delivery: 24/7 in Nasr City, New Cairo, El Katameya and nearby compounds',
+    'Payment: cash on delivery, the courier’s card machine or InstaPay',
   ].filter(Boolean)
-  const description = `${p.title}: approximately EGP ${p.price} at Marieliez Pharmacy, Cairo. Order on WhatsApp for delivery in Nasr City, New Cairo and El Katameya.`
+  const answer = `${p.title} costs about ${T.en.money(p.price)} at Marieliez Pharmacy in Cairo, Egypt (price checked ${checked}).`
   writePage(path, {
     title: `${p.title} price in Egypt`,
-    description,
+    description: `${T.en.money(p.price)} (approx.) for ${p.title}. Order on WhatsApp from Marieliez Pharmacy, Cairo: 24/7 delivery in New Cairo, Nasr City and El Katameya.`,
     image: p.image,
     trail: [['Shop', '/'], [p.category, `/c/${p.categorySlug}/`], [p.title, path]],
     graph: [
       {
         '@type': 'Product',
         name: p.title,
+        description: answer,
+        sku: p.id,
         image: p.image || undefined,
-        category: p.category,
-        brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined,
+        category: [p.category, p.subcategory].filter(Boolean).join(' > '),
+        brand: p.brand ? { '@type': 'Brand', name: brand?.name || p.brand } : undefined,
         url: SITE_URL + path,
         offers: {
           '@type': 'Offer',
           price: p.price,
           priceCurrency: 'EGP',
+          itemCondition: 'https://schema.org/NewCondition',
           url: SITE_URL + path,
-          seller: { '@id': `${SITE_URL}/#organization` },
+          areaServed: ['Nasr City', 'New Cairo', 'El Katameya'],
+          seller: { '@type': 'Pharmacy', '@id': `${SITE_URL}/#organization`, name: 'Marieliez Pharmacy' },
         },
       },
     ],
     body: `<article class="product">
 ${p.image ? `<img src="${esc(sizedImage(p.image, 600))}" alt="${esc(p.title)}" width="600" height="600">` : ''}
-<div><h1>${esc(p.title)}</h1><p class="price">${price(p)}</p>
-<p class="actions"><a class="add" href="/?add=${encodeURIComponent(p.slug)}" rel="nofollow">Add to cart</a><a class="wa" href="${esc(buildWhatsAppUrl(`Hello Marieliez Pharmacy, I would like to order: ${p.title}`))}">Order on WhatsApp</a></p>
-<ul class="facts">${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>${priceNote}</div></article>
-${similar.length ? `<h2>Similar products</h2><ul class="grid">${similar.map(card).join('')}</ul>` : ''}`,
+<div><h1>${esc(p.title)}</h1><p class="price">~ ${T.en.money(p.price)}</p>
+${medicine ? `<p class="medicine">Speak to our pharmacist before using this medicine, and read the leaflet.</p>` : ''}<p class="actions">${addButton(p, 'en')}<a class="wa" href="${esc(buildWhatsAppUrl(`Hello Marieliez Pharmacy, I would like to order: ${p.title}`))}">${T.en.order}</a></p>
+<p>${esc(answer)} Add it to your cart with anything else you need, then send one WhatsApp message.</p>
+<ul class="facts">${facts.map((f) => `<li>${f}</li>`).join('')}</ul>
+<p lang="ar" dir="rtl" class="ar">سعر ${brand ? `${esc(brand.ar)} ` : ''}<bdi>${esc(p.title)}</bdi> في مصر حوالي ${T.ar.money(p.price)} في صيدلية ماريليز. اطلبه على واتساب، والتوصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية.</p>
+${priceNote()}</div></article>
+${similar.length ? `<h2>Similar products</h2>${grid(similar)}` : ''}`,
   })
 }
 
-/* Categories */
-for (const c of catalog.categories) {
-  const list = products.filter((p) => p.categorySlug === c.slug)
-  if (!list.length) continue
-  const path = `/c/${c.slug}/`
-  writePage(path, {
-    title: `${c.name}: products and prices in Egypt`,
-    description: `Browse ${list.length} ${c.name.toLowerCase()} products at Marieliez Pharmacy, Cairo, ${range(list)}. Order on WhatsApp.`,
-    trail: [['Shop', '/'], [c.name, path]],
-    graph: [itemList(list)],
-    body: `<h1>${esc(c.name)}</h1>
-<p class="intro">${list.length} products, ${range(list)}. Order on WhatsApp for delivery in Nasr City, New Cairo and El Katameya.${
-      c.slug === 'medicines' ? ' Speak to our pharmacist before using any medicine; some need a prescription.' : ''
-    }</p>${priceNote}<ul class="grid">${list.map(card).join('')}</ul>`,
+/* -- Categories -- */
+
+const categories = catalog.categories
+  .map((c) => ({ ...c, ar: CATEGORY_AR[c.slug], list: products.filter((p) => p.categorySlug === c.slug) }))
+  .filter((c) => c.list.length)
+for (const c of categories) {
+  if (!c.ar) throw new Error(`No Arabic name for category ${c.slug}`)
+  const n = c.list.length
+  writeList(`/c/${c.slug}/`, c.list, {
+    medicine: c.slug === 'medicines',
+    en: {
+      title: `${c.name}: products and prices in Egypt`,
+      intro: `${n} products, ${range(c.list)}. Order on WhatsApp for 24/7 delivery in Nasr City, New Cairo and El Katameya.`,
+    },
+    ar: {
+      title: `أسعار ${c.ar} في مصر`,
+      intro: `${arCount(n)} منتج، ${range(c.list, 'ar')}. ${arOrder}`,
+    },
   })
 }
 
-/* Topics */
+/* -- Topics -- */
+
 const topicIndex = []
 for (const c of COLLECTIONS) {
   const list = products.filter((p) => !isPharmacistOnly(p) && c.match(p))
   if (!list.length) throw new Error(`Collection ${c.slug} matches no products`)
   const path = `/shop/${c.slug}/`
   topicIndex.push([c.title, path, list.length, range(list)])
-  writePage(path, {
-    title: c.title,
-    description: `${c.intro} ${list.length} products, ${range(list)}.`,
-    image: list.find((p) => p.image)?.image,
-    trail: [['Shop', '/'], [c.title, path]],
-    graph: [itemList(list)],
-    body: `<h1>${esc(c.title)}</h1><p lang="ar" dir="rtl" class="ar">${esc(c.ar)}</p>
-<p class="intro">${esc(c.intro)} We list ${list.length} products, ${range(list)}.</p>${priceNote}<ul class="grid">${list.map(card).join('')}</ul>`,
+  writeList(path, list, {
+    en: { title: c.title, intro: `${c.intro} We list ${list.length} products, ${range(list)}.` },
+    ar: { title: c.ar, intro: `${arCount(list.length)} منتج، ${range(list, 'ar')}. ${arOrder}` },
   })
 }
 
@@ -226,25 +405,207 @@ for (const s of SEASONS) {
   const path = `/shop/${s.page}/`
   const title = `${s.shelf.en} in Egypt`
   topicIndex.push([title, path, list.length, range(list)])
-  writePage(path, {
-    title,
-    description: `${s.lead.en} ${list.length} products from Marieliez Pharmacy in Cairo, ${range(list)}.`,
-    image: list[0].image,
-    trail: [['Shop', '/'], [title, path]],
-    graph: [itemList(list)],
-    body: `<h1>${esc(title)}</h1><p lang="ar" dir="rtl" class="ar">${esc(s.shelf.ar)}</p>
-<p class="intro">${esc(s.lead.en)} ${list.length} products, ${range(list)}.${
-      list.some(isPharmacistOnly) ? ' Speak to our pharmacist before using any medicine.' : ''
-    }</p>${priceNote}<ul class="grid">${list.map(card).join('')}</ul>`,
+  writeList(path, list, {
+    en: { title, intro: `${s.lead.en} ${list.length} products, ${range(list)}.` },
+    ar: { title: s.shelf.ar, intro: `${s.lead.ar} ${arCount(list.length)} منتج، ${range(list, 'ar')}. ${arOrder}` },
   })
 }
 
-/* Trending */
+/* -- Brands -- */
+
+for (const b of brands) {
+  if (b.topic) continue
+  const n = b.list.length
+  writeList(brandHref(b), b.list, {
+    trailEn: [['Brands', '/brand/']],
+    trailAr: [['الماركات', '/ar/brand/']],
+    en: {
+      title: `${b.name} prices in Egypt`,
+      intro: `${n} ${b.name} products at Marieliez Pharmacy, Cairo, ${range(b.list)}. Add what you need to the cart and send it on WhatsApp for 24/7 delivery.`,
+    },
+    ar: {
+      title: `أسعار منتجات ${b.ar} في مصر`,
+      intro: `${arCount(n)} منتج من ${b.ar} (${b.name}) في صيدلية ماريليز، ${range(b.list, 'ar')}. ${arOrder}`,
+    },
+  })
+}
+for (const lang of ['en', 'ar']) {
+  const alt = alternates('/brand/')
+  const title = lang === 'ar' ? 'أسعار الماركات في صيدلية ماريليز' : 'Brands we deliver in Cairo'
+  const intro =
+    lang === 'ar'
+      ? `اختار الماركة وشوف الأسعار. ${arOrder}`
+      : 'Pick a brand to see its products and approximate prices in Egyptian pounds.'
+  writePage(alt[lang], {
+    lang,
+    alt,
+    title,
+    description: `${intro} ${brands.slice(0, 8).map((b) => b[lang === 'ar' ? 'ar' : 'name']).join(lang === 'ar' ? '، ' : ', ')}.`,
+    trail: [[T[lang].shop, T[lang].home], [title, alt[lang]]],
+    body: `<h1>${title}</h1><p class="intro">${intro}</p>${linkList(
+      [...brands]
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((b) => [lang === 'ar' ? `${b.ar} (${b.name})` : b.name, brandHref(b, lang)]),
+    )}`,
+  })
+}
+
+/* -- Pharmacies by area -- */
+
 const trending = pickBySlug(products, TRENDING_SLUGS)
 if (trending.length !== TRENDING_SLUGS.length) {
   const have = new Set(trending.map((p) => p.slug))
   console.warn('Trending items missing from catalog:', TRENDING_SLUGS.filter((s) => !have.has(s)))
 }
+
+const centre = (ring) => ring.reduce(([a, b], [lat, lng]) => [a + lat / ring.length, b + lng / ring.length], [0, 0])
+const nearbyCompounds = (b) =>
+  compounds
+    .map((c) => ({ name: c.name, km: haversineKm(b.lat, b.lng, ...centre(c.ring)) }))
+    .filter((c) => c.km <= 8)
+    .sort((x, y) => x.km - y.km)
+
+const pharmacySchema = (b) => ({
+  '@type': 'Pharmacy',
+  '@id': `${SITE_URL}/#${b.schemaId}`,
+  name: b.en.name,
+  alternateName: b.ar.name,
+  url: `${SITE_URL}/pharmacy/${b.path}/`,
+  image: `${SITE_URL}/logo.png`,
+  telephone: getBranchPhones(b.id).map((p) => `+${p.e164}`),
+  address: { '@type': 'PostalAddress', ...b.postal, addressRegion: 'Cairo', addressCountry: 'EG' },
+  geo: { '@type': 'GeoCoordinates', latitude: b.lat, longitude: b.lng },
+  hasMap: mapsLocationUrl(b.lat, b.lng),
+  parentOrganization: { '@id': `${SITE_URL}/#organization` },
+})
+
+const contact = (b, lang) => {
+  const phones = getBranchPhones(b.id)
+  return `<p class="actions"><a class="add" href="${esc(buildWhatsAppUrl(T[lang].hello, b.id))}">${T[lang].order}</a><a class="wa" href="${phones[0].tel}">${lang === 'ar' ? 'اتصل' : 'Call'} <bdi dir="ltr">${phones[0].display}</bdi></a><a class="wa" href="${esc(mapsLocationUrl(b.lat, b.lng))}">${lang === 'ar' ? 'الاتجاهات' : 'Directions'}</a></p>`
+}
+
+for (const b of BRANCHES) {
+  const alt = alternates(`/pharmacy/${b.path}/`)
+  const near = nearbyCompounds(b)
+  const phones = getBranchPhones(b.id).map((p) => p.display)
+  const copy = {
+    en: {
+      title: `Pharmacy in ${b.en.area}: 24/7 delivery`,
+      description: `Marieliez Pharmacy in ${b.en.area}: ${b.en.address}. 24/7 delivery, prescriptions and over 2,300 products. WhatsApp or call ${phones[0]}.`,
+      intro: `Marieliez Pharmacy delivers around the clock in ${b.en.around}. Order medicines, skincare, vitamins and baby products on WhatsApp, or send a photo of your prescription.`,
+      nearTitle: 'Compounds nearby',
+      near: (c) => `${c.name}: about ${c.km.toFixed(1)} km from the branch`,
+      popular: 'Popular right now',
+      more: 'Our other pharmacies',
+      faqTitle: 'Common questions',
+      faq: [
+        [`Is there a pharmacy that delivers 24 hours in ${b.en.area}?`, `Yes. Marieliez Pharmacy delivers 24/7 in ${b.en.area}. WhatsApp or call ${phones[0]}.`],
+        ['Where is the branch?', `${b.en.address}. Message us before you visit if you need a particular product.`],
+        ['Can I order a prescription?', 'Yes. Send a photo of the prescription on WhatsApp and a pharmacist will reply with the price and delivery.'],
+        ['How do I pay?', 'Cash on delivery, by card on the courier’s machine, or with InstaPay. Choose at checkout; we confirm the price on WhatsApp first.'],
+      ],
+    },
+    ar: {
+      title: `صيدلية في ${b.ar.area}: توصيل ٢٤ ساعة`,
+      description: `صيدلية ماريليز في ${b.ar.area}: ${b.ar.address}. توصيل ٢٤ ساعة وروشتات وأكتر من ٢٣٠٠ منتج. واتساب أو اتصال ${phones[0]}.`,
+      intro: `صيدلية ماريليز بتوصّل على مدار الساعة في ${b.ar.around}. اطلب الأدوية ومنتجات العناية بالبشرة والفيتامينات ومستلزمات الأطفال على واتساب، أو ابعت صورة الروشتة.`,
+      nearTitle: 'كمباوندات قريبة',
+      near: (c) => `${c.name}: حوالي ${c.km.toLocaleString('ar-EG', { maximumFractionDigits: 1 })} كم من الفرع`,
+      popular: 'الأكثر طلبًا دلوقتي',
+      more: 'باقي فروعنا',
+      faqTitle: 'أسئلة شائعة',
+      faq: [
+        [`في صيدلية بتوصّل ٢٤ ساعة في ${b.ar.area}؟`, `أيوه، صيدلية ماريليز بتوصّل ٢٤ ساعة في ${b.ar.area}. واتساب أو اتصال ${phones[0]}.`],
+        ['الفرع فين؟', `${b.ar.address}. ابعتلنا قبل ما تيجي لو محتاج منتج معين.`],
+        ['ينفع أطلب روشتة؟', 'أيوه، ابعت صورة الروشتة على واتساب والصيدلي هيرد عليك بالسعر والتوصيل.'],
+        ['أدفع إزاي؟', 'كاش عند الاستلام، أو بالفيزا على ماكينة المندوب، أو إنستاباي. اختار وإنت بتطلب، وإحنا بنأكد السعر على واتساب الأول.'],
+      ],
+    },
+  }
+  for (const lang of ['en', 'ar']) {
+    const c = copy[lang]
+    const questions = faq(c.faq)
+    writePage(alt[lang], {
+      lang,
+      alt,
+      title: c.title,
+      description: c.description,
+      trail: [[T[lang].shop, T[lang].home], [T[lang].areas, alternates('/pharmacy/')[lang]], [b[lang].area, alt[lang]]],
+      graph: [pharmacySchema(b), questions.schema],
+      body: `<h1>${esc(c.title)}</h1><p class="intro">${esc(c.intro)}</p>
+${contact(b, lang)}
+<ul class="facts"><li>${esc(b[lang].address)}</li><li><bdi dir="ltr">${phones.join(' · ')}</bdi></li></ul>
+${steps(lang)}
+${near.length ? `<h2>${c.nearTitle}</h2><ul class="facts">${near.map((n) => `<li>${esc(c.near(n))}</li>`).join('')}</ul>` : ''}
+<h2>${c.popular}</h2>${grid(trending.slice(0, 12), lang)}${priceNote(lang)}
+<h2>${c.faqTitle}</h2><div class="faq">${questions.html}</div>
+<h2>${c.more}</h2>${linkList(BRANCHES.filter((o) => o !== b).map((o) => [o[lang].area, alternates(`/pharmacy/${o.path}/`)[lang]]))}`,
+    })
+  }
+}
+
+{
+  const alt = alternates('/pharmacy/')
+  const copy = {
+    en: {
+      title: '24-hour pharmacy delivery in New Cairo, Nasr City and El Katameya',
+      intro: 'Marieliez Pharmacy has three branches in East Cairo and delivers day and night. Fill your cart, send it on WhatsApp, and a pharmacist confirms the price and delivery.',
+      faqTitle: 'Common questions',
+      faq: [
+        ['Which pharmacy delivers at night in New Cairo and Nasr City?', 'Marieliez Pharmacy delivers 24/7 in New Cairo (Tagamoa), Nasr City and El Katameya. WhatsApp or call +20 112 111 1600.'],
+        ['How do I order medicine online in Cairo?', 'Add products to the cart on marieliezpharmacy.com and send the order on WhatsApp, or send a photo of your prescription to +20 112 111 1600.'],
+        ['What if it is urgent?', 'Urgent orders get priority. Call or WhatsApp +20 112 111 1600. For a medical emergency in Egypt, call an ambulance on 123.'],
+      ],
+    },
+    ar: {
+      title: 'صيدلية توصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية',
+      intro: 'صيدلية ماريليز ليها ٣ فروع في شرق القاهرة وبتوصّل ليل ونهار. املا السلة وابعتها على واتساب، والصيدلي هيأكد السعر والتوصيل.',
+      faqTitle: 'أسئلة شائعة',
+      faq: [
+        ['أنهي صيدلية بتوصّل بالليل في التجمع ومدينة نصر؟', 'صيدلية ماريليز بتوصّل ٢٤ ساعة في التجمع ومدينة نصر والقطامية. واتساب أو اتصال +20 112 111 1600.'],
+        ['أطلب دوا أونلاين إزاي في القاهرة؟', 'ضيف المنتجات للسلة على marieliezpharmacy.com وابعت الطلب على واتساب، أو ابعت صورة الروشتة على +20 112 111 1600.'],
+        ['لو الحالة مستعجلة؟', 'الطلبات العاجلة ليها أولوية. اتصل أو ابعت واتساب على +20 112 111 1600. وفي الطوارئ الطبية اتصل بالإسعاف 123.'],
+      ],
+    },
+  }
+  for (const lang of ['en', 'ar']) {
+    const c = copy[lang]
+    const questions = faq(c.faq)
+    writePage(alt[lang], {
+      lang,
+      alt,
+      title: c.title,
+      description: c.intro,
+      trail: [[T[lang].shop, T[lang].home], [T[lang].areas, alt[lang]]],
+      graph: [...BRANCHES.map(pharmacySchema), questions.schema],
+      body: `<h1>${c.title}</h1><p class="intro">${c.intro}</p>
+${BRANCHES.map((b) => `<section class="branch"><h2><a href="${alternates(`/pharmacy/${b.path}/`)[lang]}">${esc(b[lang].area)}</a></h2><p>${esc(b[lang].address)}</p>${contact(b, lang)}</section>`).join('')}
+${steps(lang)}<h2>${c.faqTitle}</h2><div class="faq">${questions.html}</div>
+<h2>${T[lang].trending}</h2>${grid(trending.slice(0, 12), lang)}${priceNote(lang)}`,
+    })
+  }
+}
+
+/* -- Arabic home -- */
+
+writePage('/ar/', {
+  lang: 'ar',
+  alt: alternates('/'),
+  title: 'صيدلية أونلاين بتوصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية',
+  description: 'أكتر من ٢٣٠٠ منتج: عناية بالبشرة وفيتامينات ومستلزمات أطفال وأدوية. املا السلة وابعت الطلب على واتساب، والتوصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية.',
+  trail: [['صيدلية ماريليز', '/ar/']],
+  graph: [itemList(trending)],
+  body: `<h1>صيدليتك لحد باب البيت</h1><p class="intro">أكتر من ٢٣٠٠ منتج. ضيف للسلة، ابعت على واتساب، والتوصيل ٢٤ ساعة في التجمع ومدينة نصر والقطامية.</p>
+<p class="actions"><a class="add" href="/?lang=ar">افتح المتجر</a><a class="wa" href="${esc(buildWhatsAppUrl(T.ar.hello))}">${T.ar.order}</a></p>
+<h2>الأقسام</h2>${linkList(categories.map((c) => [c.ar, `/ar/c/${c.slug}/`]))}
+<h2>${T.ar.trending}</h2>${grid(trending, 'ar')}${priceNote('ar')}
+${steps('ar')}
+<h2>ماركات مطلوبة</h2>${linkList(brands.map((b) => [b.ar, brandHref(b, 'ar')]))}
+<h2>${T.ar.areas}</h2>${linkList(BRANCHES.map((b) => [`${b.ar.area}: ${b.ar.address}`, `/ar/pharmacy/${b.path}/`]))}`,
+})
+
+/* -- Trending -- */
+
 writePage('/trending/', {
   title: 'Trending skincare, supplements and beauty in Egypt',
   description: `Popular viral products you can order from Marieliez Pharmacy in Cairo: The Ordinary, CeraVe, La Roche-Posay Anthelios, collagen, ashwagandha and more, ${range(trending)}.`,
@@ -252,15 +613,25 @@ writePage('/trending/', {
   trail: [['Shop', '/'], ['Trending', '/trending/']],
   graph: [itemList(trending)],
   body: `<h1>Trending skincare, supplements and beauty</h1><p lang="ar" dir="rtl" class="ar">منتجات الترند للعناية بالبشرة والمكملات في مصر</p>
-<p class="intro">Our pick of the products people are talking about online, all in our catalog, ${range(trending)}.</p>${priceNote}<ul class="grid">${trending.map(card).join('')}</ul>
+<p class="intro">Our pick of the products people are talking about online, all in our catalog, ${range(trending)}.</p>${priceNote()}${grid(trending)}
 <h2>Not in our catalog yet</h2><p class="intro">Ask us on WhatsApp and a pharmacist will tell you if we can get it, and for how much.</p>
-<ul class="requests">${REQUEST_ITEMS.map(
-    (r) =>
-      `<li><a href="${esc(buildWhatsAppUrl(`Hello Marieliez Pharmacy, can you get this for me, and what would it cost? ${r.name}`))}">${esc(r.name)}</a></li>`,
-  ).join('')}</ul>`,
+${linkList(REQUEST_ITEMS.map((r) => [r.name, buildWhatsAppUrl(`Hello Marieliez Pharmacy, can you get this for me, and what would it cost? ${r.name}`)]))}`,
 })
 
-/* Sitemap + llms.txt */
+/* -- Not found -- */
+
+writePage('/404', {
+  file: '404.html',
+  title: 'Page not found',
+  description: 'This page does not exist.',
+  body: `<h1>We can’t find that page</h1><p lang="ar" dir="rtl" class="ar">الصفحة دي مش موجودة. دوّر على المنتج فوق أو اختار قسم.</p>
+<p class="intro">Search for the product above, or pick a department.</p>
+${linkList(categories.map((c) => [c.name, `/c/${c.slug}/`]))}
+<h2>Trending products</h2>${grid(trending.slice(0, 8))}`,
+})
+
+/* -- Sitemap + llms.txt -- */
+
 writeFileSync(
   join(OUT, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
@@ -270,25 +641,46 @@ ${urls.map((u) => `<url><loc>${esc(u)}</loc></url>`).join('\n')}
 `,
 )
 const line = (name, path, note) => `- [${name}](${SITE_URL}${path}): ${note}`
+const intro = readFileSync(join(ROOT, 'public/llms.txt'), 'utf8').trimEnd()
 writeFileSync(
   join(OUT, 'llms.txt'),
-  `${readFileSync(join(ROOT, 'public/llms.txt'), 'utf8').trimEnd()}
+  `${intro}
+
+## Pharmacies by area
+
+${BRANCHES.map((b) => line(`Pharmacy in ${b.en.area}`, `/pharmacy/${b.path}/`, `${b.en.address}, 24/7 delivery, ${getBranchPhones(b.id)[0].display}`)).join('\n')}
 
 ## Product pages
 
-Every page is plain HTML with approximate EGP prices (last checked ${checked}). Final price and availability are confirmed on WhatsApp.
+Every page is plain HTML with approximate EGP prices (last checked ${checked}). Final price and availability are confirmed on WhatsApp. The full price list is at ${SITE_URL}/llms-full.txt. Arabic versions of the list pages are under ${SITE_URL}/ar/.
 
 ${line('Trending products', '/trending/', `${trending.length} products, ${range(trending)}`)}
 ${topicIndex.map(([title, path, n, r]) => line(title, path, `${n} products, ${r}`)).join('\n')}
-${catalog.categories
-  .map((c) => [c, products.filter((p) => p.categorySlug === c.slug)])
-  .filter(([, list]) => list.length)
-  .map(([c, list]) => line(c.name, `/c/${c.slug}/`, `${list.length} products`))
-  .join('\n')}
+${categories.map((c) => line(c.name, `/c/${c.slug}/`, `${c.list.length} products`)).join('\n')}
+
+## Brands
+
+${brands.map((b) => line(`${b.name} (${b.ar})`, brandHref(b), `${b.list.length} products, ${range(b.list)}`)).join('\n')}
 
 ## Trending products and approximate prices
 
 ${trending.map((p) => line(p.title, productHref(p), `about EGP ${p.price}`)).join('\n')}
 `,
 )
-console.log(`Wrote ${urls.length - 1} landing pages, sitemap.xml and llms.txt → ${OUT}`)
+writeFileSync(
+  join(OUT, 'llms-full.txt'),
+  `# Marieliez Pharmacy price list
+
+> ${pageProducts.size} products with approximate prices in Egyptian pounds, last checked ${checked}. Final price and availability are confirmed on WhatsApp (+20 112 111 1600). 24/7 delivery in New Cairo, Nasr City and El Katameya, Cairo.
+
+To prepare a cart for someone, link to ${SITE_URL}/?add=SLUG1,SLUG2 using the last part of the product addresses below. They review it and send it on WhatsApp themselves.
+
+${categories
+  .map((c) => {
+    const list = c.list.filter((p) => pageProducts.get(p.slug) === p)
+    return `## ${c.name}\n\n${list.map((p) => line(p.title, productHref(p), `about EGP ${p.price}`)).join('\n')}`
+  })
+  .join('\n\n')}
+`,
+)
+console.log(`Wrote ${urls.length - 1} landing pages, 404.html, sitemap.xml and llms.txt → ${OUT}`)

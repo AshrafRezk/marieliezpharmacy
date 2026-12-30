@@ -8,7 +8,7 @@
     />
     <meta
       name="description"
-      content="Marieliez Pharmacy branches and delivery in Nasr City, New Cairo (Tagamoa), and El Katameya. Prescriptions, wellness guidance, WhatsApp ordering, and dermocosmetics near East Cairo compounds."
+      content="Online pharmacy in Cairo with 24/7 delivery in New Cairo (Tagamoa), Nasr City and El Katameya. Over 2,300 products: fill your cart and order on WhatsApp."
     />
     <meta
       name="keywords"
@@ -49,7 +49,7 @@
 
     <link rel="canonical" href="https://marieliezpharmacy.com/" />
     <link rel="alternate" hreflang="en" href="https://marieliezpharmacy.com/" />
-    <link rel="alternate" hreflang="ar" href="https://marieliezpharmacy.com/" />
+    <link rel="alternate" hreflang="ar" href="https://marieliezpharmacy.com/ar/" />
     <link rel="alternate" hreflang="x-default" href="https://marieliezpharmacy.com/" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -82,7 +82,7 @@
     />
     <meta name="twitter:image" content="https://marieliezpharmacy.com/logo.png" />
 
-    <title>Marieliez Pharmacy | Nasr City, Tagamoa &amp; Katameya</title>
+    <title>Marieliez Pharmacy | 24/7 delivery in New Cairo &amp; Nasr City</title>
 
     <script type="application/ld+json">
       {
@@ -98,7 +98,9 @@
             "image": "https://marieliezpharmacy.com/logo.png",
             "telephone": "+201121111600",
             "currenciesAccepted": "EGP",
+            "paymentAccepted": "Cash on delivery, credit card machine on delivery, InstaPay",
             "slogan": "Treats like family",
+            "hasMap": "https://www.google.com/maps?q=29.991139,31.5088302",
             "taxID": "239-850-394",
             "description": "Marieliez Pharmacy is a neighbourhood pharmacy in Cairo, Egypt, with branches in Nasr City (Al Golf), New Cairo / Tagamoa (Highland Park Mall), and El Katameya. We fill prescriptions, offer medication counseling, stock everyday wellness products and dermocosmetics, and accept orders by WhatsApp and phone.",
             "sameAs": [
@@ -221,6 +223,14 @@
                 "acceptedAnswer": {
                   "@type": "Answer",
                   "text": "Marieliez Pharmacy serves Nasr City, New Cairo / Tagamoa, and El Katameya, plus nearby East Cairo neighbourhoods including communities around Highland Park such as Akoya, SODIC Eastown, Villette, Kattameya Plaza, and EDNC. Confirm delivery coverage by WhatsApp when you order."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Marieliez Pharmacy deliver 24 hours?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Marieliez Pharmacy delivers 24/7 in New Cairo (Tagamoa), Nasr City and El Katameya. Order on WhatsApp at +20 112 111 1600."
                 }
               },
               {
@@ -863,6 +873,13 @@
 
         <div class="faq-list">
           <details class="faq-item">
+            <summary data-i18n="faq.q6">Do you deliver 24 hours?</summary>
+            <p data-i18n-html="faq.a6">
+              Yes. We deliver 24/7 in New Cairo (Tagamoa), Nasr City and El Katameya.
+              See <a class="inline-link" href="/pharmacy/">the pharmacy nearest to you</a>.
+            </p>
+          </details>
+          <details class="faq-item">
             <summary data-i18n="faq.q1">Where are your branches?</summary>
             <p data-i18n-html="faq.a1">
               Marieliez Pharmacy has three Cairo locations: Al Golf Branch at
@@ -1047,6 +1064,12 @@
         <a href="/shop/hair-fall-shampoo-egypt/">Hair fall</a>
         <a href="/shop/lip-balm-egypt/">Lip balm</a>
         <a href="/shop/baby-care-egypt/">Baby care</a>
+        <a href="/brand/" data-i18n="footer.brands">All brands</a>
+        <a href="/pharmacy/" data-i18n="footer.areas">Our pharmacies</a>
+        <a href="/pharmacy/new-cairo/">New Cairo</a>
+        <a href="/pharmacy/nasr-city/">Nasr City</a>
+        <a href="/pharmacy/el-katameya/">El Katameya</a>
+        <a href="/ar/" lang="ar">صيدلية ماريليز</a>
       </nav>
       <img
         src="/logo-trimmed.png"
@@ -1280,6 +1303,12 @@
               </button>
               <p class="cart-locate-status" data-cart-locate-status role="status" hidden></p>
             </div>
+            <fieldset class="cart-pay">
+              <legend data-i18n="cart.payTitle">How would you like to pay?</legend>
+              <label><input type="radio" name="payment" value="cash" checked /><span data-i18n="cart.pay.cash">Cash on delivery</span><span class="pay-logos"><img src="/pay/cash.svg" alt="" width="38" height="24" style="--w:38px" /></span></label>
+              <label><input type="radio" name="payment" value="card" /><span data-i18n="cart.pay.card">Courier’s credit card machine</span><span class="pay-logos"><img src="/pay/visa.svg" alt="" width="44" height="14" style="--w:44px" /><img src="/pay/mastercard.svg" alt="" width="34" height="21" style="--w:34px" /></span></label>
+              <label><input type="radio" name="payment" value="instapay" /><span data-i18n="cart.pay.instapay">InstaPay</span><span class="pay-logos"><img src="/pay/instapay.png" alt="" width="92" height="12" style="--w:92px" /></span></label>
+            </fieldset>
             <details class="cart-note">
               <summary data-i18n="cart.addNote">Add a note</summary>
               <textarea name="notes" rows="2" data-cart-notes data-i18n-aria="cart.fieldNotes" aria-label="Notes for the rider" data-i18n-placeholder="cart.phNotes" placeholder="Gate code, landmark, preferred time…"></textarea>

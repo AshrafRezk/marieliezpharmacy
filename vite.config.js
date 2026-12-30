@@ -58,8 +58,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff2,json,webmanifest}'],
         navigateFallback: 'index.html',
-        // Static landing pages (scripts/build-pages.mjs) and plain files must come from the network.
-        navigateFallbackDenylist: [/^\/(p|c|shop|trending)\//, /\.[a-z]+$/],
+        // Only the store itself works offline; landing pages (scripts/build-pages.mjs) come from the network.
+        navigateFallbackAllowlist: [/^\/(\?|$)/],
         runtimeCaching: [
           {
             urlPattern: ({ url }) =>
