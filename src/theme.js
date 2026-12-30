@@ -1,6 +1,6 @@
 import { onLangChange, t } from './i18n.js'
 
-/** Light/dark theme with persistence + prefers-color-scheme fallback. */
+/** Light/dark theme with persistence; light by default. */
 
 const THEME_KEY = 'marieliez-theme'
 const THEME_COLOR_DARK = '#0a1210'
@@ -20,7 +20,7 @@ export function getTheme() {
 }
 
 /**
- * Resolve initial theme: saved preference, else prefers-color-scheme, else dark.
+ * Resolve initial theme: saved preference, else light (product photos sit on white).
  * @returns {Theme}
  */
 export function resolvePreferredTheme() {
@@ -30,12 +30,7 @@ export function resolvePreferredTheme() {
   } catch {
     /* ignore */
   }
-  try {
-    if (window.matchMedia('(prefers-color-scheme: light)').matches) return 'light'
-  } catch {
-    /* ignore */
-  }
-  return 'dark'
+  return 'light'
 }
 
 /**
@@ -101,23 +96,4 @@ export function initTheme() {
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
     btn.addEventListener('click', () => toggleTheme())
   })
-
-  try {
-    const mq = window.matchMedia('(prefers-color-scheme: light)')
-    const onScheme = () => {
-      try {
-        if (localStorage.getItem(THEME_KEY)) return
-      } catch {
-        return
-      }
-      applyTheme(mq.matches ? 'light' : 'dark', { persist: false })
-    }
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', onScheme)
-    } else if (typeof mq.addListener === 'function') {
-      mq.addListener(onScheme)
-    }
-  } catch {
-    /* ignore */
-  }
 }

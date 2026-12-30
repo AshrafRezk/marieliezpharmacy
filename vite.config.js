@@ -21,7 +21,7 @@ export default defineConfig({
         name: 'Marieliez Pharmacy',
         short_name: 'Marieliez',
         description:
-          'Neighbourhood pharmacy care in Nasr City and New Cairo from Marieliez Pharmacy.',
+          'Neighbourhood pharmacy branches and delivery in Nasr City, New Cairo (Tagamoa), and El Katameya from Marieliez Pharmacy.',
         theme_color: '#0a0a0a',
         background_color: '#0a0a0a',
         display: 'standalone',
@@ -58,6 +58,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff2,json,webmanifest}'],
         navigateFallback: 'index.html',
+        // Static landing pages (scripts/build-pages.mjs) and plain files must come from the network.
+        navigateFallbackDenylist: [/^\/(p|c|shop|trending)\//, /\.[a-z]+$/],
         runtimeCaching: [
           {
             urlPattern: ({ url }) =>
@@ -70,7 +72,7 @@ export default defineConfig({
               fetchOptions: { mode: 'no-cors' },
               cacheableResponse: { statuses: [0, 200] },
               expiration: {
-                maxEntries: 200,
+                maxEntries: 400,
                 maxAgeSeconds: 60 * 60 * 24 * 14,
               },
             },

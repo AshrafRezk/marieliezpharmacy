@@ -3,6 +3,7 @@ import 'leaflet/dist/leaflet.css'
 import { compounds } from './data/compounds.js'
 import { findClosestBranch, getBranchPhones, haversineKm } from './config.js'
 import { phonesListHtml, renderBranchPhoneLists } from './phone-actions.js'
+import { cloudastickUrl } from './data/storefront.js'
 import { getTheme, onThemeChange } from './theme.js'
 import { onLangChange, t } from './i18n.js'
 import {
@@ -24,14 +25,13 @@ import {
  * Phones live in config.js (BRANCH_PHONES); mobiles get Call + WhatsApp icons, landlines Call only.
  */
 
+/**
+ * OpenStreetMap's own tiles: no API key. (CARTO's basemaps started requiring one and
+ * stamp "API KEY REQUIRED" on every tile.) Dark mode is a CSS filter on the tile pane.
+ */
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const TILE_ATTR =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-const TILE_DARK = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-const TILE_LIGHT = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
-
-function tileUrlForTheme(theme) {
-  return theme === 'light' ? TILE_LIGHT : TILE_DARK
-}
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 
 /** Zoom when a pin has no nearby neighbours in radius. */
 const BRANCH_FOCUS_ZOOM = 15
@@ -476,9 +476,20 @@ export function initPharmacyMap(container) {
     attributionControl: true,
   })
 
-  const tiles = L.tileLayer(tileUrlForTheme(getTheme()), {
+  // Map label. The OpenStreetMap credit next to it is a licence requirement; keep it visible.
+  map.attributionControl.setPrefix(
+    `<a class="map-credit" href="${cloudastickUrl('map')}" target="_blank" rel="noopener">Cloudastick Map Intelligence</a>`,
+  )
+
+  // Opposite corner from the floating cart button, which swaps sides in Arabic.
+  const placeCredit = () =>
+    map.attributionControl.setPosition(
+      document.documentElement.dir === 'rtl' ? 'bottomright' : 'bottomleft',
+    )
+  placeCredit()
+
+  L.tileLayer(TILE_URL, {
     attribution: TILE_ATTR,
-    subdomains: 'abcd',
     maxZoom: 19,
   }).addTo(map)
 
@@ -845,12 +856,12 @@ export function initPharmacyMap(container) {
   }
 
   onLangChange(() => {
+    placeCredit()
     refreshPharmacyI18n()
     refreshLocateI18n()
   })
 
   onThemeChange((theme) => {
-    tiles.setUrl(tileUrlForTheme(theme))
     const style = compoundStyleForTheme(theme)
     compoundLayers.forEach((layer) => layer.setStyle(style))
     if (routeLine) {

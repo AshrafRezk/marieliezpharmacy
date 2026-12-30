@@ -8,7 +8,11 @@
     />
     <meta
       name="description"
-      content="Marieliez Pharmacy serves Nasr City and New Cairo with prescriptions, wellness guidance, WhatsApp ordering, and dermocosmetics near East Cairo compounds including SODIC Eastown, Villette, and Highland Park."
+      content="Marieliez Pharmacy branches and delivery in Nasr City, New Cairo (Tagamoa), and El Katameya. Prescriptions, wellness guidance, WhatsApp ordering, and dermocosmetics near East Cairo compounds."
+    />
+    <meta
+      name="keywords"
+      content="Marieliez Pharmacy, Nasr City pharmacy, New Cairo pharmacy, Tagamoa, التجمّع, Katameya, القطامية, pharmacy delivery Cairo"
     />
     <meta name="author" content="Marieliez Pharmacy" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -20,7 +24,10 @@
     <meta name="apple-mobile-web-app-title" content="Marieliez" />
     <meta name="format-detection" content="telephone=yes" />
     <meta name="geo.region" content="EG-C" />
-    <meta name="geo.placename" content="Cairo, Egypt" />
+    <meta
+      name="geo.placename"
+      content="Nasr City, New Cairo, Tagamoa, El Katameya, Cairo, Egypt"
+    />
     <script>
       (function () {
         try {
@@ -29,9 +36,7 @@
           var theme =
             saved === 'light' || saved === 'dark'
               ? saved
-              : window.matchMedia('(prefers-color-scheme: light)').matches
-                ? 'light'
-                : 'dark'
+              : 'light'
           document.documentElement.setAttribute('data-theme', theme)
           document.documentElement.style.colorScheme = theme
           var meta = document.querySelector('meta[name="theme-color"]')
@@ -43,6 +48,9 @@
     </script>
 
     <link rel="canonical" href="https://marieliezpharmacy.com/" />
+    <link rel="alternate" hreflang="en" href="https://marieliezpharmacy.com/" />
+    <link rel="alternate" hreflang="ar" href="https://marieliezpharmacy.com/" />
+    <link rel="alternate" hreflang="x-default" href="https://marieliezpharmacy.com/" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -50,14 +58,15 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Marieliez Pharmacy" />
     <meta property="og:locale" content="en_EG" />
+    <meta property="og:locale:alternate" content="ar_EG" />
     <meta property="og:url" content="https://marieliezpharmacy.com/" />
     <meta
       property="og:title"
-      content="Marieliez Pharmacy | Nasr City &amp; New Cairo"
+      content="Marieliez Pharmacy | Nasr City, Tagamoa &amp; Katameya"
     />
     <meta
       property="og:description"
-      content="Neighbourhood pharmacy care in Nasr City and New Cairo: prescriptions, counseling, WhatsApp orders, and trusted dermocosmetics near East Cairo compounds."
+      content="Neighbourhood pharmacy branches and delivery in Nasr City, New Cairo (Tagamoa), and El Katameya: prescriptions, counseling, WhatsApp orders, and trusted dermocosmetics."
     />
     <meta property="og:image" content="https://marieliezpharmacy.com/logo.png" />
     <meta property="og:image:alt" content="Marieliez Pharmacy logo" />
@@ -65,15 +74,15 @@
     <meta name="twitter:card" content="summary" />
     <meta
       name="twitter:title"
-      content="Marieliez Pharmacy | Nasr City &amp; New Cairo"
+      content="Marieliez Pharmacy | Nasr City, Tagamoa &amp; Katameya"
     />
     <meta
       name="twitter:description"
-      content="Prescriptions, wellness guidance, and WhatsApp ordering from Marieliez Pharmacy in Nasr City and New Cairo."
+      content="Prescriptions, wellness guidance, and WhatsApp ordering from Marieliez Pharmacy in Nasr City, New Cairo (Tagamoa), and El Katameya."
     />
     <meta name="twitter:image" content="https://marieliezpharmacy.com/logo.png" />
 
-    <title>Marieliez Pharmacy | Nasr City &amp; New Cairo</title>
+    <title>Marieliez Pharmacy | Nasr City, Tagamoa &amp; Katameya</title>
 
     <script type="application/ld+json">
       {
@@ -91,7 +100,7 @@
             "currenciesAccepted": "EGP",
             "slogan": "Treats like family",
             "taxID": "239-850-394",
-            "description": "Marieliez Pharmacy is a neighbourhood pharmacy in Cairo, Egypt, with branches in Nasr City (Al Golf), New Cairo (Highland Park Mall), and El Katameya. We fill prescriptions, offer medication counseling, stock everyday wellness products and dermocosmetics, and accept orders by WhatsApp and phone.",
+            "description": "Marieliez Pharmacy is a neighbourhood pharmacy in Cairo, Egypt, with branches in Nasr City (Al Golf), New Cairo / Tagamoa (Highland Park Mall), and El Katameya. We fill prescriptions, offer medication counseling, stock everyday wellness products and dermocosmetics, and accept orders by WhatsApp and phone.",
             "sameAs": [
               "https://www.facebook.com/MarieliezPharmacyeg/",
               "https://www.talabat.com/egypt/pharmacy/718221/marieliez-pharmacy"
@@ -100,8 +109,11 @@
               { "@type": "AdministrativeArea", "name": "East Cairo" },
               { "@type": "AdministrativeArea", "name": "New Cairo" },
               { "@type": "AdministrativeArea", "name": "Nasr City" },
+              { "@type": "Place", "name": "Tagamoa" },
+              { "@type": "Place", "name": "التجمّع" },
               { "@type": "Place", "name": "Highland Park" },
               { "@type": "Place", "name": "El Katameya" },
+              { "@type": "Place", "name": "القطامية" },
               { "@type": "Place", "name": "SODIC Eastown" },
               { "@type": "Place", "name": "Villette" },
               { "@type": "Place", "name": "Akoya" },
@@ -179,7 +191,17 @@
             "url": "https://marieliezpharmacy.com/",
             "name": "Marieliez Pharmacy",
             "publisher": { "@id": "https://marieliezpharmacy.com/#organization" },
-            "inLanguage": "en"
+            "creator": {
+              "@type": "Organization",
+              "name": "Cloudastick Systems",
+              "url": "https://www.cloudastick.com/"
+            },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://marieliezpharmacy.com/?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            },
+            "inLanguage": ["en", "ar"]
           },
           {
             "@type": "FAQPage",
@@ -198,7 +220,7 @@
                 "name": "Which areas and compounds does Marieliez Pharmacy serve?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Marieliez Pharmacy serves Nasr City and New Cairo / East Cairo neighbourhoods, including communities around Highland Park such as Akoya, SODIC Eastown, Villette, Kattameya Plaza, and EDNC. Confirm delivery coverage by WhatsApp when you order."
+                  "text": "Marieliez Pharmacy serves Nasr City, New Cairo / Tagamoa, and El Katameya, plus nearby East Cairo neighbourhoods including communities around Highland Park such as Akoya, SODIC Eastown, Villette, Kattameya Plaza, and EDNC. Confirm delivery coverage by WhatsApp when you order."
                 }
               },
               {
@@ -239,6 +261,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/storefront.css" />
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="nav.skip">Skip to content</a>
@@ -267,11 +290,10 @@
         <div class="welcome-media">
           <video
             class="welcome-video"
-            src="/videos/welcome-owners.mp4"
+            data-src="/videos/welcome-owners.mp4"
             muted
             playsinline
-            autoplay
-            preload="metadata"
+            preload="none"
             poster="/logo-trimmed.png"
           ></video>
         </div>
@@ -284,11 +306,21 @@
             aria-pressed="false"
              data-i18n-aria="welcome.unmuteAria" aria-label="Unmute welcome video"
           ><span data-i18n="welcome.unmute">Unmute</span></button>
-          <button type="button" class="btn btn-filled" data-welcome-skip data-i18n="welcome.skip">
-            Enter the pharmacy
+          <button type="button" class="btn btn-filled" data-welcome-skip data-i18n="bot.close">
+            Close
           </button>
         </div>
       </div>
+    </div>
+
+    <div class="promo-strip">
+      <p data-i18n="store.promo">24/7 delivery in Nasr City, New Cairo &amp; El Katameya</p>
+      <a
+        href="https://www.cloudastick.com/?utm_source=marieliezpharmacy&amp;utm_medium=referral&amp;utm_campaign=top_strip"
+        target="_blank"
+        rel="noopener"
+        data-i18n="store.builtBy"
+      >Store by Cloudastick</a>
     </div>
 
     <header class="top-bar" data-elevate>
@@ -299,6 +331,26 @@
           <span class="brand-sub" data-i18n="brand.sub">Pharmacy</span>
         </span>
       </a>
+      <form class="store-search" role="search" action="/" data-search-form>
+        <label class="visually-hidden" for="store-search-input" data-i18n="shop.searchLabel">Search products</label>
+        <input
+          id="store-search-input"
+          type="search"
+          name="q"
+          data-shop-search
+          data-i18n-placeholder="store.search"
+          placeholder="Search CeraVe, sunscreen, vitamins…"
+          autocomplete="off"
+          enterkeyhint="search"
+        />
+        <button type="submit" data-i18n-aria="store.searchBtn" aria-label="Search">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4.5 4.5" />
+          </svg>
+        </button>
+        <div class="search-suggest" data-search-suggest hidden></div>
+      </form>
       <div class="top-bar-actions">
         <button
           type="button"
@@ -328,165 +380,75 @@
         >
           العربية
         </button>
-      </div>
-      <nav class="top-nav" data-i18n-aria="nav.primaryAria" aria-label="Primary">
-        <a href="#care" data-i18n="nav.care">Care</a>
-        <a href="#shop" data-i18n="nav.shop">Shop</a>
-        <a href="#emergency" data-i18n="nav.urgent">Urgent</a>
-        <a href="#brands" data-i18n="nav.brands">Brands</a>
-        <a href="#map" data-i18n="nav.map">Map</a>
-        <a href="#faq" data-i18n="nav.faq">FAQ</a>
-        <a href="#visit" data-i18n="nav.visit">Visit</a>
         <button type="button" class="chip-cta top-cart" data-cart-open>
           <span data-i18n="nav.cart">Cart</span>
           <span class="cart-badge" data-cart-count hidden>0</span>
         </button>
+      </div>
+      <nav class="dept-nav" data-i18n-aria="store.navAria" aria-label="Departments">
+        <a class="is-hot" href="/trending/" data-listing-shelf="trending" data-i18n="store.trending">Trending</a>
+        <a class="is-hot" href="#shop" data-listing-shelf="offers" data-i18n="store.offers">Offers</a>
+        <a href="/c/skincare/" data-listing-category="skincare" data-i18n="cat.skincare">Skincare</a>
+        <a href="/c/vitamins-supplements/" data-listing-category="vitamins-supplements" data-i18n="cat.vitamins-supplements">Vitamins &amp; Supplements</a>
+        <a href="/c/personal-care/" data-listing-category="personal-care" data-i18n="cat.personal-care">Personal Care</a>
+        <a href="/c/mother-baby/" data-listing-category="mother-baby" data-i18n="cat.mother-baby">Mother &amp; Baby</a>
+        <a href="/c/medicines/" data-listing-category="medicines" data-i18n="cat.medicines">Medicines</a>
+        <a href="/c/women-care/" data-listing-category="women-care" data-i18n="cat.women-care">Women Care</a>
+        <a href="/c/fitness-diet/" data-listing-category="fitness-diet" data-i18n="cat.fitness-diet">Fitness &amp; Diet</a>
+        <a href="/c/first-aid/" data-listing-category="first-aid" data-i18n="cat.first-aid">First Aid</a>
+        <a href="/c/equipment-homecare/" data-listing-category="equipment-homecare" data-i18n="cat.equipment-homecare">Equipment &amp; Homecare</a>
+        <a href="/c/beauty-cosmetics/" data-listing-category="beauty-cosmetics" data-i18n="cat.beauty-cosmetics">Beauty &amp; Cosmetics</a>
+        <a href="#map" data-i18n="nav.map">Map</a>
+        <a href="#faq" data-i18n="nav.faq">FAQ</a>
       </nav>
     </header>
 
     <main id="main">
-      <section class="hero" id="top">
-        <div class="hero-stage">
-          <img
-            class="hero-logo"
-            src="/logo.png"
-            data-i18n-alt="hero.logoAlt"
-            alt="Marieliez Pharmacy"
-            width="240"
-            height="240"
-            fetchpriority="high"
-          />
-          <p class="hero-brand" data-i18n="brand.wordmark">Marieliez Pharmacy</p>
+      <section class="store-hero" id="top">
+        <div class="hero-main">
+          <div class="hero-copy">
+            <h1 data-i18n="store.heroTitle">Your pharmacy, delivered.</h1>
+            <p data-i18n="store.heroLead">Over 2,300 products. Add to cart, send on WhatsApp, done.</p>
+            <div class="hero-buttons">
+              <a class="btn btn-filled" href="#shelf-trending"><span data-i18n="store.heroCta">Shop what’s trending</span></a>
+              <a class="btn hero-ghost" href="#shop" data-listing-category="all"><span data-i18n="store.heroAll">All products</span></a>
+            </div>
+          </div>
+          <div class="hero-products" data-hero-products aria-hidden="true"></div>
         </div>
-        <h1 class="hero-title" data-i18n="hero.title">Care you can trust, close to home.</h1>
-        <p class="hero-lead" data-i18n="hero.lead">
-          Marieliez Pharmacy in Nasr City and New Cairo: prescriptions, wellness
-          guidance, and personal attention, delivered with clarity and care.
-        </p>
-        <div class="hero-actions">
-          <a class="btn btn-filled" href="#shop">
-            <span data-i18n="hero.browse">Browse products</span>
-          </a>
-          <a class="btn btn-tonal" href="#map">
-            <span data-i18n="hero.find">Find a branch</span>
-          </a>
-        </div>
+        <a class="hero-tile hero-tile-sun" href="/shop/sunscreen-egypt/" data-listing-category="skincare" data-listing-sub="sun-care">
+          <strong data-i18n="store.tileSun">Sun protection</strong>
+          <span data-i18n="store.tileSunSub">Anthelios, Eucerin, Bobai</span>
+        </a>
+        <a class="hero-tile hero-tile-rx" href="https://wa.me/201121111600" target="_blank" rel="noopener noreferrer" data-rx-link>
+          <strong data-i18n="store.tileRx">Have a prescription?</strong>
+          <span data-i18n="store.tileRxSub">Send a photo on WhatsApp</span>
+        </a>
       </section>
 
-      <section class="panel" id="care" data-reveal>
-        <p class="eyebrow" data-i18n="care.eyebrow">What we offer</p>
-        <h2 data-i18n="care.title">Pharmacy support for everyday life</h2>
-        <p class="lede" data-i18n="care.lede">
-          From filling prescriptions to answering questions about your
-          medications, Marieliez Pharmacy makes care simple and dependable for
-          families across East Cairo and Nasr City.
-        </p>
-
-        <ul class="rail" role="list">
-          <li class="rail-item">
-            <span class="rail-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M8.5 4.5h7v3.2c0 1.9-1.6 3.4-3.5 3.4S8.5 9.6 8.5 7.7V4.5Z"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                />
-                <path
-                  d="M9 11.5h6l1.2 7.2a1.8 1.8 0 0 1-1.8 2.1H9.6a1.8 1.8 0 0 1-1.8-2.1L9 11.5Z"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                />
-              </svg>
-            </span>
-            <div>
-              <h3 data-i18n="care.rxTitle">Prescriptions</h3>
-              <p data-i18n="care.rxBody">Reliable fills and refills you can count on.</p>
-            </div>
-          </li>
-          <li class="rail-item">
-            <span class="rail-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="8" r="3.25" stroke="currentColor" stroke-width="1.5" />
-                <path
-                  d="M5.5 19.2c.8-3.2 3.3-5 6.5-5s5.7 1.8 6.5 5"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                />
-              </svg>
-            </span>
-            <div>
-              <h3 data-i18n="care.counselTitle">Counseling</h3>
-              <p data-i18n="care.counselBody">Clear guidance on dosing, interactions, and use.</p>
-            </div>
-          </li>
-          <li class="rail-item">
-            <span class="rail-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M12 4.5v15M7.5 9.5h9M7.5 14.5h9"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                />
-                <rect
-                  x="5.5"
-                  y="4.5"
-                  width="13"
-                  height="15"
-                  rx="3"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                />
-              </svg>
-            </span>
-            <div>
-              <h3 data-i18n="care.wellTitle">Wellness</h3>
-              <p data-i18n="care.wellBody">Everyday essentials curated for your health.</p>
-            </div>
-          </li>
-        </ul>
+      <section class="store-section" aria-labelledby="dept-title">
+        <h2 id="dept-title" data-i18n="store.departments">Shop by department</h2>
+        <div class="dept-grid" data-departments></div>
+        <div class="brand-chips" data-brand-chips role="group" data-i18n-aria="store.brands" aria-label="Popular brands"></div>
       </section>
 
-      <section class="panel panel-shop" id="shop" data-reveal>
-        <p class="eyebrow" data-i18n="shop.eyebrow">Order online</p>
-        <h2 data-i18n="shop.title">Browse the pharmacy shelf</h2>
-        <p class="lede" data-i18n="shop.lede">
-          Search our catalog, add items to your cart, then message us on WhatsApp
-          to place your order.
-        </p>
-        <p class="price-disclaimer" role="note" data-i18n="shop.priceDisclaimer">
-          Prices are liable to change
-        </p>
-        <p class="shop-catalog-note" role="note" data-i18n="shop.catalogNote">
-          Product names may appear in English (supplier catalog).
-        </p>
+      <div data-shelves></div>
 
-        <div class="shop-assist">
-          <button type="button" class="btn btn-tonal shop-feel-btn" data-symptom-open>
-            <span data-i18n="shop.feelCta">How do you feel?</span>
-          </button>
-          <p class="shop-feel-hint" data-i18n="shop.feelHint">
-            Describe a symptom, and we’ll suggest catalog items to discuss with a
-            pharmacist.
-          </p>
-        </div>
-
-        <div class="shop-toolbar">
-          <label class="shop-search">
-            <span class="visually-hidden" data-i18n="shop.searchLabel">Search products</span>
-            <input
-              type="search"
-              data-shop-search
-              data-i18n-placeholder="shop.searchPlaceholder"
-              placeholder="Search medicines, skincare, vitamins…"
-              autocomplete="off"
-              enterkeyhint="search"
-            />
+      <section class="store-section panel-shop" id="shop">
+        <div class="shop-head">
+          <h2 data-shop-heading tabindex="-1" data-i18n="store.allTitle">All products</h2>
+          <p class="shop-meta" data-shop-meta aria-live="polite"></p>
+          <button type="button" class="text-btn" data-shop-clear hidden data-i18n="store.clear">Clear</button>
+          <label class="shop-sort">
+            <span data-i18n="store.sort">Sort by</span>
+            <select data-shop-sort>
+              <option value="featured" data-i18n="store.sortFeatured">Featured</option>
+              <option value="low" data-i18n="store.sortLow">Price: low to high</option>
+              <option value="high" data-i18n="store.sortHigh">Price: high to low</option>
+              <option value="name" data-i18n="store.sortName">Name: A to Z</option>
+            </select>
           </label>
-          <p class="shop-meta" data-shop-meta></p>
         </div>
-
         <div
           class="shop-chips"
           data-shop-categories
@@ -494,16 +456,24 @@
           data-i18n-aria="shop.categoriesAria"
           aria-label="Product categories"
         ></div>
-
+        <div class="shop-chips shop-subchips" data-shop-subcategories hidden></div>
         <div class="shop-grid" data-shop-grid></div>
-
         <div class="shop-more-wrap">
           <button type="button" class="btn btn-tonal" data-shop-more hidden>
             <span data-i18n="shop.more">Show more</span>
           </button>
         </div>
+        <p class="price-disclaimer" role="note" data-i18n="shop.priceDisclaimer">Prices are liable to change</p>
       </section>
 
+      <section class="store-section" id="request" aria-labelledby="request-title">
+        <h2 id="request-title" data-i18n="store.requestTitle">Saw it online? Ask us for it</h2>
+        <p class="store-lede" data-i18n="store.requestLede">
+          These viral products aren’t in our online catalog. Tap one and a pharmacist will
+          tell you on WhatsApp if we can get it, and for how much.
+        </p>
+        <div class="request-grid" data-request-grid></div>
+      </section>
       <section class="panel panel-emergency" id="emergency" data-reveal>
         <div class="emergency-badge" role="status">
           <svg class="emergency-badge-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none">
@@ -717,9 +687,9 @@
         <p class="eyebrow" data-i18n="map.eyebrow">Locations</p>
         <h2 data-i18n="map.title">Find a Marieliez branch</h2>
         <p class="lede" data-i18n="map.lede">
-          Three neighbourhood pharmacies in Nasr City, New Cairo, and El Katameya.
-          Tap a branch to fly the map there, with East Cairo compounds and hospitals
-          highlighted nearby.
+          Three neighbourhood pharmacies in Nasr City, New Cairo (Tagamoa), and El
+          Katameya. Tap a branch to fly the map there, with East Cairo compounds
+          and hospitals highlighted nearby.
         </p>
 
         <div
@@ -802,6 +772,84 @@
         </ul>
       </section>
 
+      <section class="panel" id="care" data-reveal>
+        <p class="eyebrow" data-i18n="care.eyebrow">What we offer</p>
+        <h2 data-i18n="care.title">Pharmacy support for everyday life</h2>
+        <p class="lede" data-i18n="care.lede">
+          From filling prescriptions to answering questions about your
+          medications, Marieliez Pharmacy makes care simple and dependable for
+          families across Nasr City, New Cairo (Tagamoa), and El Katameya.
+        </p>
+
+        <ul class="rail" role="list">
+          <li class="rail-item">
+            <span class="rail-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M8.5 4.5h7v3.2c0 1.9-1.6 3.4-3.5 3.4S8.5 9.6 8.5 7.7V4.5Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+                <path
+                  d="M9 11.5h6l1.2 7.2a1.8 1.8 0 0 1-1.8 2.1H9.6a1.8 1.8 0 0 1-1.8-2.1L9 11.5Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+              </svg>
+            </span>
+            <div>
+              <h3 data-i18n="care.rxTitle">Prescriptions</h3>
+              <p data-i18n="care.rxBody">Reliable fills and refills you can count on.</p>
+            </div>
+          </li>
+          <li class="rail-item">
+            <span class="rail-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="8" r="3.25" stroke="currentColor" stroke-width="1.5" />
+                <path
+                  d="M5.5 19.2c.8-3.2 3.3-5 6.5-5s5.7 1.8 6.5 5"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </span>
+            <div>
+              <h3 data-i18n="care.counselTitle">Counseling</h3>
+              <p data-i18n="care.counselBody">Clear guidance on dosing, interactions, and use.</p>
+            </div>
+          </li>
+          <li class="rail-item">
+            <span class="rail-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 4.5v15M7.5 9.5h9M7.5 14.5h9"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
+                <rect
+                  x="5.5"
+                  y="4.5"
+                  width="13"
+                  height="15"
+                  rx="3"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+              </svg>
+            </span>
+            <div>
+              <h3 data-i18n="care.wellTitle">Wellness</h3>
+              <p data-i18n="care.wellBody">Everyday essentials curated for your health.</p>
+            </div>
+          </li>
+        </ul>
+        <button type="button" class="btn btn-tonal care-video" data-welcome-open>
+          <span data-i18n="care.video">Watch a hello from the owners</span>
+        </button>
+      </section>
+
       <section class="panel panel-faq" id="faq" data-reveal>
         <p class="eyebrow" data-i18n="faq.eyebrow">Questions</p>
         <h2 data-i18n="faq.title">Common questions about Marieliez</h2>
@@ -828,10 +876,11 @@
           <details class="faq-item">
             <summary data-i18n="faq.q2">Which areas and compounds do you serve?</summary>
             <p data-i18n-html="faq.a2">
-              We serve Nasr City and New Cairo / East Cairo neighbourhoods,
-              including communities around Highland Park such as Akoya,
-              SODIC Eastown, Villette, Kattameya Plaza, and EDNC. Message us on
-              WhatsApp to confirm delivery for your compound.
+              We serve Nasr City, New Cairo / Tagamoa, and El Katameya, plus
+              nearby East Cairo neighbourhoods including communities around
+              Highland Park such as Akoya, SODIC Eastown, Villette, Kattameya
+              Plaza, and EDNC. Message us on WhatsApp to confirm delivery for
+              your compound.
             </p>
           </details>
           <details class="faq-item">
@@ -965,7 +1014,37 @@
       </section>
     </main>
 
+    <section class="cloud-band" id="cloudastick" aria-labelledby="cloud-title">
+      <div>
+        <p class="cloud-eyebrow" data-i18n="cloud.eyebrow">The team behind this store</p>
+        <h2 id="cloud-title" data-i18n="cloud.title">Want a store like this for your business?</h2>
+        <p data-i18n="cloud.body">
+          This store was built by Cloudastick Systems, a Salesforce partner since 2016. They help
+          companies across the Middle East and Africa with Salesforce, AI agents, WhatsApp
+          integrations and custom apps.
+        </p>
+      </div>
+      <div class="cloud-actions">
+        <a class="btn cloud-cta" href="https://www.cloudastick.com/contact?utm_source=marieliezpharmacy&amp;utm_medium=referral&amp;utm_campaign=home_band" target="_blank" rel="noopener"><span data-i18n="cloud.cta">Start a project</span></a>
+        <a class="cloud-link" href="https://www.cloudastick.com/?utm_source=marieliezpharmacy&amp;utm_medium=referral&amp;utm_campaign=home_band" target="_blank" rel="noopener" data-i18n="cloud.visit">Visit cloudastick.com</a>
+      </div>
+    </section>
+
     <footer class="site-footer">
+      <nav class="footer-topics" data-i18n-aria="footer.shopTopics" aria-label="Shop by topic">
+        <a href="/trending/" data-i18n="store.trending">Trending</a>
+        <a href="/shop/cerave-egypt/">CeraVe</a>
+        <a href="/shop/the-ordinary-egypt/">The Ordinary</a>
+        <a href="/shop/la-roche-posay-egypt/">La Roche-Posay</a>
+        <a href="/shop/vichy-egypt/">Vichy</a>
+        <a href="/shop/sunscreen-egypt/">Sunscreen</a>
+        <a href="/shop/collagen-egypt/">Collagen</a>
+        <a href="/shop/vitamin-c-serum-egypt/">Vitamin C</a>
+        <a href="/shop/magnesium-omega-sleep-supplements-egypt/">Magnesium, omega-3 &amp; sleep</a>
+        <a href="/shop/hair-fall-shampoo-egypt/">Hair fall</a>
+        <a href="/shop/lip-balm-egypt/">Lip balm</a>
+        <a href="/shop/baby-care-egypt/">Baby care</a>
+      </nav>
       <img
         src="/logo-trimmed.png"
         data-i18n-alt="hero.logoAlt"
@@ -984,8 +1063,8 @@
         <span class="footer-sep" aria-hidden="true">·</span>
         <span class="brand-tag">#treatslikefamily</span>
       </p>
-      <p class="footer-meta" data-i18n="footer.powered">
-        powered by love by Cloudastick Systems Salesforce Partner
+      <p class="footer-meta">
+        <a class="inline-link" href="https://www.cloudastick.com/?utm_source=marieliezpharmacy&amp;utm_medium=referral&amp;utm_campaign=footer" target="_blank" rel="noopener" data-i18n="footer.powered">Built with love by Cloudastick Systems, Salesforce partner</a>
       </p>
     </footer>
 
@@ -1018,6 +1097,14 @@
         </svg>
         <span data-i18n="nav.shop">Shop</span>
       </a>
+      <button type="button" class="dock-item dock-cart" data-cart-open>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 4.5h2.2l2 10.2a1.6 1.6 0 0 0 1.6 1.3h7.6a1.6 1.6 0 0 0 1.6-1.2l1.5-6.3H6.6" />
+          <circle cx="9.8" cy="19.3" r="1.1" /><circle cx="16.6" cy="19.3" r="1.1" />
+        </svg>
+        <span data-i18n="nav.cart">Cart</span>
+        <span class="cart-badge" data-cart-count hidden>0</span>
+      </button>
       <a class="dock-item" href="#map" data-nav="map">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
           <path
@@ -1062,7 +1149,7 @@
             />
             <div class="bot-header-copy">
               <h2 id="bot-title" data-i18n="bot.title">Dr. Magdy</h2>
-              <p class="bot-subtitle" data-i18n="bot.subtitle">Symptom guide</p>
+              <p class="bot-subtitle" data-i18n="bot.subtitle">Pharmacy assistant</p>
             </div>
           </div>
           <div class="bot-header-actions">
@@ -1097,7 +1184,7 @@
             type="text"
             data-bot-input
             data-i18n-placeholder="bot.placeholder"
-            placeholder="e.g. headache, sore throat, حموضة…"
+            placeholder="e.g. headache, where is Al Golf, ساعات…"
             autocomplete="off"
             enterkeyhint="send"
           />
@@ -1129,7 +1216,7 @@
         />
         <div class="bot-nudge-copy">
           <strong data-i18n="bot.nudgeTitle">Ask Dr. Magdy</strong>
-          <p data-i18n="bot.nudgeBody">Need product suggestions? Tell him how you feel.</p>
+          <p data-i18n="bot.nudgeBody">Symptoms, products, or branch questions — ask Magdy.</p>
         </div>
         <button
           type="button"
@@ -1151,24 +1238,14 @@
         <img src="/images/dr-magdy.jpg" alt="" width="52" height="52" decoding="async" />
         <span class="bot-fab-pulse" aria-hidden="true"></span>
       </button>
-      <button type="button" class="cart-fab" id="cart-fab" hidden data-i18n-aria="cart.openAria" aria-label="Open cart">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
-          <path
-            d="M6.5 7.5h11l-.9 10.2a1.8 1.8 0 0 1-1.8 1.6H9.2a1.8 1.8 0 0 1-1.8-1.6L6.5 7.5Z"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linejoin="round"
-          />
-          <path
-            d="M9 7.5V6.2A3 3 0 0 1 12 3.2 3 3 0 0 1 15 6.2v1.3"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-          />
-        </svg>
-        <span class="cart-badge" data-cart-count hidden>0</span>
+      <button type="button" class="cart-pill" id="cart-pill" data-cart-open hidden>
+        <span class="cart-pill-count" data-cart-count>0</span>
+        <span data-i18n="cart.view">View cart</span>
+        <strong data-cart-pill-total></strong>
       </button>
     </div>
+
+    <dialog class="product-dialog" id="product-dialog" aria-labelledby="product-dialog-title"></dialog>
 
     <div class="cart-drawer" id="cart-drawer" hidden>
       <div class="cart-backdrop" data-cart-close tabindex="-1" aria-hidden="true"></div>
@@ -1182,98 +1259,44 @@
           <h2 id="cart-title" data-i18n="cart.title">Your cart</h2>
           <button type="button" class="text-btn" data-cart-close data-i18n="cart.close">Close</button>
         </header>
-        <div class="cart-body" data-cart-body></div>
-        <footer class="cart-footer" data-cart-footer-cart>
+        <div class="cart-scroll">
+          <div class="cart-body" data-cart-body></div>
+          <form class="cart-form" id="cart-form" data-cart-form novalidate>
+            <label class="cart-field">
+              <span data-i18n="cart.fieldName">Your name</span>
+              <input type="text" name="customerName" data-cart-name data-i18n-placeholder="cart.phName" placeholder="Full name" autocomplete="name" aria-describedby="cart-name-error" required />
+            </label>
+            <p class="cart-error" id="cart-name-error" data-i18n="cart.needName" role="alert" hidden>Please enter your name before sending on WhatsApp.</p>
+            <label class="cart-field">
+              <span data-i18n="cart.address">Delivery address</span>
+              <textarea name="address" rows="2" data-cart-address data-i18n-placeholder="cart.addressPh" placeholder="Area or compound, street, building, floor" autocomplete="street-address"></textarea>
+            </label>
+            <div class="cart-locate-row">
+              <button type="button" class="btn btn-tonal btn-sm" data-cart-locate>
+                <span data-i18n="cart.locate">Use my location</span>
+              </button>
+              <p class="cart-locate-status" data-cart-locate-status role="status" hidden></p>
+            </div>
+            <details class="cart-note">
+              <summary data-i18n="cart.addNote">Add a note</summary>
+              <textarea name="notes" rows="2" data-cart-notes data-i18n-aria="cart.fieldNotes" aria-label="Notes for the rider" data-i18n-placeholder="cart.phNotes" placeholder="Gate code, landmark, preferred time…"></textarea>
+            </details>
+            <p class="cart-hint" data-i18n="cart.saved">We remember these on this device for next time.</p>
+          </form>
+        </div>
+        <footer class="cart-footer" data-cart-footer>
           <div class="cart-total-row">
-            <span data-i18n="cart.total">Approx. items (excl. tax & delivery)</span>
+            <span data-i18n="cart.total">Approx. items (excl. tax &amp; delivery)</span>
             <strong data-cart-total>~ EGP 0</strong>
           </div>
           <p class="price-disclaimer" role="note" data-cart-total-partial hidden></p>
-          <p class="price-disclaimer" role="note" data-i18n="shop.priceDisclaimer">
-            Prices are liable to change
-          </p>
-          <button type="button" class="btn btn-filled" data-cart-checkout disabled>
-            <span data-i18n="cart.checkout">Continue to delivery</span>
+          <button type="submit" form="cart-form" class="btn btn-filled" data-cart-whatsapp>
+            <span data-i18n="cart.sendWhatsApp">Send on WhatsApp</span>
           </button>
-        </footer>
-        <footer class="cart-footer cart-delivery" data-cart-footer-delivery hidden>
-          <div class="cart-delivery-head">
-            <h3 data-i18n="cart.deliveryTitle">Delivery details</h3>
-            <p data-i18n="cart.deliveryHint">
-              Add your name, share your pin, and type your address so we can
-              confirm delivery on WhatsApp.
-            </p>
-          </div>
-          <div class="cart-locate-row">
-            <button type="button" class="btn btn-tonal btn-sm" data-cart-locate>
-              <span data-i18n="cart.locate">Use my location</span>
-            </button>
-            <p class="cart-locate-status" data-cart-locate-status hidden></p>
-          </div>
-          <div class="cart-address-fields">
-            <label class="cart-field">
-              <span data-i18n="cart.fieldName">Your name</span>
-              <input
-                type="text"
-                name="customerName"
-                data-cart-name
-                data-i18n-placeholder="cart.phName"
-                placeholder="Full name"
-                autocomplete="name"
-                required
-              />
-            </label>
-            <label class="cart-field">
-              <span data-i18n="cart.fieldBuilding">Building / floor</span>
-              <input
-                type="text"
-                name="building"
-                data-cart-building
-                data-i18n-placeholder="cart.phBuilding"
-                placeholder="e.g. Bldg 12, floor 3"
-                autocomplete="address-line2"
-              />
-            </label>
-            <label class="cart-field">
-              <span data-i18n="cart.fieldStreet">Street</span>
-              <input
-                type="text"
-                name="street"
-                data-cart-street
-                data-i18n-placeholder="cart.phStreet"
-                placeholder="Street name"
-                autocomplete="address-line1"
-              />
-            </label>
-            <label class="cart-field">
-              <span data-i18n="cart.fieldArea">Area / compound</span>
-              <input
-                type="text"
-                name="area"
-                data-cart-area
-                data-i18n-placeholder="cart.phArea"
-                placeholder="e.g. Al Golf, Nasr City"
-                autocomplete="address-level2"
-              />
-            </label>
-            <label class="cart-field">
-              <span data-i18n="cart.fieldNotes">Notes for the rider</span>
-              <textarea
-                name="notes"
-                rows="2"
-                data-cart-notes
-                data-i18n-placeholder="cart.phNotes"
-                placeholder="Gate code, landmark, preferred time…"
-              ></textarea>
-            </label>
-          </div>
-          <div class="cart-delivery-actions">
-            <button type="button" class="btn btn-tonal" data-cart-back>
-              <span data-i18n="cart.back">Back to cart</span>
-            </button>
-            <button type="button" class="btn btn-filled" data-cart-whatsapp>
-              <span data-i18n="cart.sendWhatsApp">Send on WhatsApp</span>
-            </button>
+          <p class="cart-hint" data-i18n="cart.payNote">No payment here. We confirm price and delivery on WhatsApp.</p>
+          <div class="cart-sent" data-cart-sent role="status" hidden>
+            <span data-i18n="cart.sent">WhatsApp is open. Press send there to place your order.</span>
+            <button type="button" class="text-btn" data-cart-clear data-i18n="cart.clear">Empty cart</button>
           </div>
         </footer>
       </div>

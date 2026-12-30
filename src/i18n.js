@@ -1,5 +1,7 @@
 /** Shop-focused EN/AR i18n with persistence + document dir/lang. */
 
+import { STORE_STRINGS } from './data/store-strings.js'
+
 const LANG_KEY = 'marieliez-lang'
 
 /** @typedef {'en' | 'ar'} Lang */
@@ -10,10 +12,8 @@ const LANG_KEY = 'marieliez-lang'
  * @type {Record<string, { en: string, ar: string }>}
  */
 export const STRINGS = {
-  'nav.care': { en: 'Care', ar: 'الرعاية' },
+  ...STORE_STRINGS,
   'nav.shop': { en: 'Shop', ar: 'المتجر' },
-  'nav.urgent': { en: 'Urgent', ar: 'طوارئ' },
-  'nav.brands': { en: 'Brands', ar: 'الماركات' },
   'nav.map': { en: 'Map', ar: 'الخريطة' },
   'nav.faq': { en: 'FAQ', ar: 'أسئلة' },
   'nav.visit': { en: 'Visit', ar: 'زيارة' },
@@ -21,7 +21,6 @@ export const STRINGS = {
   'nav.home': { en: 'Home', ar: 'الرئيسية' },
   'nav.lang': { en: 'العربية', ar: 'English' },
   'nav.langAria': { en: 'Switch to Arabic', ar: 'التبديل إلى الإنجليزية' },
-  'nav.primaryAria': { en: 'Primary', ar: 'القائمة الرئيسية' },
   'nav.dockAria': { en: 'Quick navigation', ar: 'تنقل سريع' },
   'nav.brandAria': {
     en: 'Marieliez Pharmacy home',
@@ -50,16 +49,6 @@ export const STRINGS = {
   'welcome.skip': { en: 'Enter the pharmacy', ar: 'ادخل الصيدلية' },
   'welcome.dismissAria': { en: 'Close welcome video', ar: 'إغلاق فيديو الترحيب' },
 
-  'hero.title': {
-    en: 'Care you can trust, close to home.',
-    ar: 'رعاية تقدر تعتمد عليها، قريبة من بيتك.',
-  },
-  'hero.lead': {
-    en: 'Marieliez Pharmacy in Nasr City and New Cairo: prescriptions, wellness guidance, and personal attention, delivered with clarity and care.',
-    ar: 'صيدلية ماريليز في مدينة نصر والتجمّع: روشتات، نصايح صحية، واهتمام شخصي، بكل وضوح وحرص.',
-  },
-  'hero.browse': { en: 'Browse products', ar: 'تصفّح المنتجات' },
-  'hero.find': { en: 'Find a branch', ar: 'لاقي فرع قريب' },
   'hero.logoAlt': { en: 'Marieliez Pharmacy', ar: 'صيدلية ماريليز' },
 
   'care.eyebrow': { en: 'What we offer', ar: 'بنقدّم إيه' },
@@ -68,8 +57,8 @@ export const STRINGS = {
     ar: 'دعم صيدلي ليومك العادي',
   },
   'care.lede': {
-    en: 'From filling prescriptions to answering questions about your medications, Marieliez Pharmacy makes care simple and dependable for families across East Cairo and Nasr City.',
-    ar: 'من صرف الروشتات لحد الإجابة عن أسئلتك عن أدويتك، صيدلية ماريليز بتخلي الرعاية بسيطة وموثوقة لعيلتك في شرق القاهرة ومدينة نصر.',
+    en: 'From filling prescriptions to answering questions about your medications, Marieliez Pharmacy makes care simple and dependable for families across Nasr City, New Cairo (Tagamoa), and El Katameya.',
+    ar: 'من صرف الروشتات لحد الإجابة عن أسئلتك عن أدويتك، صيدلية ماريليز بتخلي الرعاية بسيطة وموثوقة لعيلتك في مدينة نصر والتجمّع والقطامية.',
   },
   'care.rxTitle': { en: 'Prescriptions', ar: 'الروشتات' },
   'care.rxBody': {
@@ -87,24 +76,11 @@ export const STRINGS = {
     ar: 'أساسيات يومية مختارة لصحتك.',
   },
 
-  'shop.eyebrow': { en: 'Order online', ar: 'اطلب أونلاين' },
-  'shop.title': {
-    en: 'Browse the pharmacy shelf',
-    ar: 'تصفّح رف الصيدلية',
-  },
-  'shop.lede': {
-    en: 'Search our catalog, add items to your cart, then message us on WhatsApp to place your order.',
-    ar: 'دور في الكتالوج، ضيف اللي محتاجه للسلة، وبعدين ابعتلنا على واتساب نكمّل طلبك.',
-  },
   'shop.priceDisclaimer': {
     en: 'Prices are liable to change',
     ar: 'الأسعار تقريبية وقابلة للتغيير',
   },
   'shop.searchLabel': { en: 'Search products', ar: 'ابحث عن منتجات' },
-  'shop.searchPlaceholder': {
-    en: 'Search medicines, skincare, vitamins…',
-    ar: 'دور على أدوية، عناية بالبشرة، فيتامينات…',
-  },
   'shop.categoriesAria': { en: 'Product categories', ar: 'فئات المنتجات' },
   'shop.all': { en: 'All', ar: 'الكل' },
   'shop.loading': { en: 'Loading products…', ar: 'بنحمّل المنتجات…' },
@@ -124,14 +100,6 @@ export const STRINGS = {
   'shop.dec': { en: 'Decrease quantity', ar: 'تقليل الكمية' },
   'shop.inc': { en: 'Increase quantity', ar: 'زيادة الكمية' },
   'shop.feelCta': { en: 'How do you feel?', ar: 'إزيك؟ حاسس بإيه؟' },
-  'shop.feelHint': {
-    en: 'Describe a symptom, and we’ll suggest catalog items to discuss with a pharmacist.',
-    ar: 'قولنا حاسس بإيه، وهنقترحلك حاجات من الرف تتكلم عليها مع الصيدلي.',
-  },
-  'shop.catalogNote': {
-    en: 'Product names may appear in English (supplier catalog).',
-    ar: 'أسماء المنتجات ممكن تظهر بالإنجليزي (من كتالوج المورّد).',
-  },
 
   'cart.title': { en: 'Your cart', ar: 'سلتك' },
   'cart.close': { en: 'Close', ar: 'إغلاق' },
@@ -139,8 +107,6 @@ export const STRINGS = {
     en: 'Your cart is empty. Browse products to add items.',
     ar: 'سلتك فاضية. تصفّح المنتجات وضيف اللي محتاجه.',
   },
-  'cart.each': { en: 'each', ar: 'للقطعة' },
-  'cart.qty': { en: 'Quantity', ar: 'الكمية' },
   'cart.total': {
     en: 'Approx. items (excl. tax & delivery)',
     ar: 'إجمالي المنتجات التقريبي (بدون ضريبة وتوصيل)',
@@ -149,8 +115,6 @@ export const STRINGS = {
     en: 'Some items have no listed price and aren’t included in this total.',
     ar: 'بعض المنتجات مفيش ليها سعر ظاهر ومش محسوبة في الإجمالي ده.',
   },
-  'cart.checkout': { en: 'Continue to delivery', ar: 'كمّل لبيانات التوصيل' },
-  'cart.openAria': { en: 'Open cart', ar: 'فتح السلة' },
   'cart.orderHello': {
     en: 'Hello Marieliez Pharmacy,',
     ar: 'أهلاً صيدلية ماريليز،',
@@ -180,21 +144,12 @@ export const STRINGS = {
     ar: 'بيانات التوصيل بتاعتي:',
   },
   'cart.orderName': { en: 'Name:', ar: 'الاسم:' },
-  'cart.orderBuilding': { en: 'Building / floor:', ar: 'العمارة / الدور:' },
-  'cart.orderStreet': { en: 'Street:', ar: 'الشارع:' },
-  'cart.orderArea': { en: 'Area:', ar: 'المنطقة:' },
   'cart.orderNotes': { en: 'Notes:', ar: 'ملاحظات:' },
   'cart.orderMap': { en: 'Location map:', ar: 'موقع على الخريطة:' },
   'cart.orderBranch': {
     en: 'Closest branch (recommended):',
     ar: 'أقرب فرع (موصى به):',
   },
-  'cart.deliveryTitle': { en: 'Delivery details', ar: 'بيانات التوصيل' },
-  'cart.deliveryHint': {
-    en: 'Add your name, share your pin, and type your address so we can confirm delivery on WhatsApp.',
-    ar: 'اكتب اسمك، شارك موقعك، واكتب العنوان عشان نأكد التوصيل على واتساب.',
-  },
-  'cart.orderSummary': { en: 'Order summary', ar: 'ملخص الطلب' },
   'cart.botIntentTitle': {
     en: 'From your chat with Dr. Magdy',
     ar: 'من محادثتك مع د. مجدي',
@@ -273,29 +228,16 @@ export const STRINGS = {
     ar: 'من فضلك اكتب اسمك قبل الإرسال على واتساب.',
   },
   'cart.fieldName': { en: 'Your name', ar: 'اسمك' },
-  'cart.fieldBuilding': { en: 'Building / floor', ar: 'العمارة / الدور' },
-  'cart.fieldStreet': { en: 'Street', ar: 'الشارع' },
-  'cart.fieldArea': { en: 'Area / compound', ar: 'المنطقة / الكمبوند' },
   'cart.fieldNotes': { en: 'Notes for the rider', ar: 'ملاحظات للمندوب' },
   'cart.phName': { en: 'Full name', ar: 'الاسم بالكامل' },
-  'cart.phBuilding': {
-    en: 'e.g. Bldg 12, floor 3',
-    ar: 'مثال: عمارة 12، الدور 3',
-  },
-  'cart.phStreet': { en: 'Street name', ar: 'اسم الشارع' },
-  'cart.phArea': {
-    en: 'e.g. Al Golf, Nasr City',
-    ar: 'مثال: الجولف، مدينة نصر',
-  },
   'cart.phNotes': {
     en: 'Gate code, landmark, preferred time…',
     ar: 'كود البوابة، علامة مميزة، وقت مناسب…',
   },
-  'cart.back': { en: 'Back to cart', ar: 'رجوع للسلة' },
   'cart.sendWhatsApp': { en: 'Send on WhatsApp', ar: 'ابعت على واتساب' },
 
   'bot.title': { en: 'Dr. Magdy', ar: 'د. مجدي' },
-  'bot.subtitle': { en: 'Symptom guide', ar: 'دليل الأعراض' },
+  'bot.subtitle': { en: 'Pharmacy assistant', ar: 'مساعد الصيدلية' },
   'bot.doctorName': { en: 'Dr. Magdy', ar: 'د. مجدي' },
   'bot.close': { en: 'Close', ar: 'إغلاق' },
   'bot.chipsAria': { en: 'Common symptoms', ar: 'أعراض شائعة' },
@@ -303,18 +245,24 @@ export const STRINGS = {
   'bot.sendAria': { en: 'Send', ar: 'ابعت' },
   'bot.nudgeTitle': { en: 'Ask Dr. Magdy', ar: 'اسأل د. مجدي' },
   'bot.nudgeBody': {
-    en: 'Need product suggestions? Tell him how you feel.',
-    ar: 'محتاج اقتراحات منتجات؟ قول له حاسس بإيه.',
+    en: 'Symptoms, products, or branch questions — ask Magdy.',
+    ar: 'أعراض، منتجات، أو أسئلة عن الفروع — اسأل مجدي.',
   },
   'bot.nudgeDismissAria': { en: 'Dismiss suggestion', ar: 'إخفاء الاقتراح' },
   'bot.welcome': {
-    en: 'Hi — I’m Dr. Magdy. Tell me how you feel, or pick a common symptom. I’ll suggest products from our shelf.',
-    ar: 'أهلاً — أنا د. مجدي. قول لي حاسس بإيه، أو اختار عَرَض شائع. هقترحلك منتجات من الرف.',
+    en: 'Hi — I’m Dr. Magdy. Ask about symptoms and shelf products, or branches, delivery, and how to reach us. Pick a common symptom below anytime.',
+    ar: 'أهلاً — أنا د. مجدي. اسأل عن الأعراض ومنتجات الرف، أو الفروع والتوصيل وطرق التواصل. تقدر تختار عَرَض شائع من تحت في أي وقت.',
   },
   'bot.placeholder': {
-    en: 'e.g. headache, sore throat, حموضة…',
-    ar: 'مثال: صداع، زور، حموضة…',
+    en: 'e.g. headache, where is Al Golf, ساعات…',
+    ar: 'مثال: صداع، فين فرع الجولف، توصيل…',
   },
+  'bot.generalOffline': {
+    en: 'I can help with branches, phones, delivery, and ordering when online AI is available. Meanwhile, open the map for our three Cairo locations, or WhatsApp the pharmacy team.',
+    ar: 'أقدر أساعدك في الفروع والأرقام والتوصيل والطلب لما الذكاء الاصطناعي يكون متاح. دلوقتي افتح الخريطة لثلاث فروعنا في القاهرة، أو كلّم فريق الصيدلية على واتساب.',
+  },
+  'bot.generalMap': { en: 'View map', ar: 'شوف الخريطة' },
+  'bot.generalWa': { en: 'WhatsApp us', ar: 'واتساب' },
   'bot.send': { en: 'Send', ar: 'ابعت' },
   'bot.disclaimer': {
     en: 'Informational only, not medical advice. Always consult a Marieliez pharmacist, especially for prescriptions or if symptoms are severe.',
@@ -394,7 +342,7 @@ export const STRINGS = {
     ar: 'لاقي فرع ماريليز',
   },
   'map.lede': {
-    en: 'Three neighbourhood pharmacies in Nasr City, New Cairo, and El Katameya. Tap a branch to fly the map there, with East Cairo compounds and hospitals highlighted nearby.',
+    en: 'Three neighbourhood pharmacies in Nasr City, New Cairo (Tagamoa), and El Katameya. Tap a branch to fly the map there, with East Cairo compounds and hospitals highlighted nearby.',
     ar: 'ثلاثة فروع قريبة في مدينة نصر والتجمّع والقطامية. اضغط على الفرع عشان الخريطة تودّيك هناك، مع كمباوندات ومستشفيات شرق القاهرة حواليها.',
   },
   'map.regionAria': {
@@ -460,7 +408,7 @@ export const STRINGS = {
     en: 'Highland Park Mall, El Andalus, New Cairo',
     ar: 'مول هايلاند بارك، الأندلس، التجمع الخامس',
   },
-  'map.hpArea': { en: 'New Cairo', ar: 'التجمع الخامس' },
+  'map.hpArea': { en: 'New Cairo / Tagamoa', ar: 'التجمّع الخامس' },
   'map.hpAria': {
     en: 'Show Highland Park Branch on the map',
     ar: 'عرض فرع هايلاند بارك على الخريطة',
@@ -499,8 +447,8 @@ export const STRINGS = {
     ar: 'ما المناطق والكمباوندات التي تخدمونها؟',
   },
   'faq.a2': {
-    en: 'We serve Nasr City and New Cairo / East Cairo neighbourhoods, including communities around Highland Park such as Akoya, SODIC Eastown, Villette, Kattameya Plaza, and EDNC. Message us on WhatsApp to confirm delivery for your compound.',
-    ar: 'نخدم مدينة نصر والتجمع / شرق القاهرة، بما في ذلك المجتمعات حول هايلاند بارك مثل أكويا، سوديك إيستاون، فيليت، قطامية بلازا، وEDNC. راسلنا على واتساب لتأكيد التوصيل لكمباوندك.',
+    en: 'We serve Nasr City, New Cairo / Tagamoa, and El Katameya, plus nearby East Cairo neighbourhoods including communities around Highland Park such as Akoya, SODIC Eastown, Villette, Kattameya Plaza, and EDNC. Message us on WhatsApp to confirm delivery for your compound.',
+    ar: 'نخدم مدينة نصر والتجمّع والقطامية، بالإضافة إلى أحياء شرق القاهرة حول هايلاند بارك مثل أكويا، سوديك إيستاون، فيليت، قطامية بلازا، وEDNC. راسلنا على واتساب لتأكيد التوصيل لكمباوندك.',
   },
   'faq.q3': { en: 'How do I order online?', ar: 'كيف أطلب أونلاين؟' },
   'faq.a3': {
@@ -560,8 +508,8 @@ export const STRINGS = {
   },
   'footer.tax': { en: 'Tax ID 239-850-394', ar: 'البطاقة الضريبية ٢٣٩-٨٥٠-٣٩٤' },
   'footer.powered': {
-    en: 'powered by love by Cloudastick Systems Salesforce Partner',
-    ar: 'بصُنع بحب من Cloudastick Systems، شريك Salesforce',
+    en: 'Built with love by Cloudastick Systems, Salesforce partner',
+    ar: 'اتعمل بحب من Cloudastick Systems، شريك Salesforce',
   },
 
   'install.title': { en: 'Install Marieliez', ar: 'ثبّت ماريليز' },
@@ -603,7 +551,7 @@ export function getLang() {
 
 export function t(key, vars = {}) {
   const entry = STRINGS[key]
-  let text = entry ? entry[currentLang] || entry.en : key
+  let text = entry ? entry[currentLang] ?? entry.en : key
   for (const [k, v] of Object.entries(vars)) {
     text = text.replaceAll(`{${k}}`, String(v))
   }

@@ -1,24 +1,6 @@
 import { t } from './i18n.js'
 
-/** One-time-per-session welcome video from the pharmacy owners. */
-
-const WELCOME_KEY = 'marieliez-welcome-seen'
-
-function hasSeenWelcome() {
-  try {
-    return sessionStorage.getItem(WELCOME_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-function markWelcomeSeen() {
-  try {
-    sessionStorage.setItem(WELCOME_KEY, '1')
-  } catch {
-    /* ignore */
-  }
-}
+/** Welcome video from the pharmacy owners. Opens on request so it never blocks shopping. */
 
 /**
  * @param {HTMLElement} root
@@ -33,26 +15,16 @@ function closeWelcome(root) {
   root.classList.remove('is-open')
   root.setAttribute('hidden', '')
   document.documentElement.classList.remove('welcome-open')
-  markWelcomeSeen()
 }
 
 export function initWelcome() {
   const root = document.querySelector('[data-welcome]')
   if (!root) return
 
-  if (hasSeenWelcome()) {
-    root.setAttribute('hidden', '')
-    return
-  }
-
   const video = root.querySelector('video')
   const unmuteBtn = root.querySelector('[data-welcome-unmute]')
   const skipBtn = root.querySelector('[data-welcome-skip]')
   const backdrop = root.querySelector('[data-welcome-dismiss]')
-
-  root.removeAttribute('hidden')
-  root.classList.add('is-open')
-  document.documentElement.classList.add('welcome-open')
 
   const tryPlay = () => {
     if (!video) return
@@ -66,7 +38,18 @@ export function initWelcome() {
     }
   }
 
-  tryPlay()
+  let opener = null
+  document.querySelectorAll('[data-welcome-open]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      opener = btn
+      if (video) video.src = video.dataset.src
+      root.removeAttribute('hidden')
+      root.classList.add('is-open')
+      document.documentElement.classList.add('welcome-open')
+      tryPlay()
+      skipBtn?.focus()
+    })
+  })
 
   unmuteBtn?.addEventListener('click', () => {
     if (!video) return
@@ -85,13 +68,14 @@ export function initWelcome() {
     }
   })
 
-  const dismiss = () => closeWelcome(root)
+  const dismiss = () => {
+    closeWelcome(root)
+    opener?.focus()
+  }
   skipBtn?.addEventListener('click', dismiss)
   backdrop?.addEventListener('click', dismiss)
 
   root.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') dismiss()
   })
-
-  requestAnimationFrame(() => skipBtn?.focus())
 }

@@ -6,7 +6,7 @@
 
 const MUTE_KEY = 'marieliez-sound-muted'
 const INTERACTIVE =
-  'a, button, [role="button"], .dock-item, .branch-item, .shop-chip, .chip-cta, .cart-fab, .bot-fab, .leaflet-marker-icon, .leaflet-interactive, summary, input[type="button"], input[type="submit"], input[type="reset"]'
+  'a, button, [role="button"], .dock-item, .branch-item, .shop-chip, .chip-cta, .cart-pill, .bot-fab, .leaflet-marker-icon, .leaflet-interactive, summary, input[type="button"], input[type="submit"], input[type="reset"]'
 
 const MAX_RIPPLES = 6
 const MAX_PARTICLES = 28
@@ -289,7 +289,7 @@ function classifyTarget(el) {
   if (!el) return 'tap'
   if (
     el.matches(
-      '[data-cart-checkout], .btn-filled, a[href^="https://wa.me"], a[href^="tel:"]',
+      '[data-cart-whatsapp], .btn-filled, a[href^="https://wa.me"], a[href^="tel:"]',
     )
   ) {
     return 'confirm'

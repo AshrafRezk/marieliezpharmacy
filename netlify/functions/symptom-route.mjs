@@ -1,5 +1,5 @@
 /**
- * Optional free-tier LLM router for Dr. Magdy free text.
+ * Optional free-tier LLM router + general Q&A for Dr. Magdy.
  * Set GROQ_API_KEY (preferred) or GEMINI_API_KEY in Netlify env.
  * Without a key, returns 503 so the client falls back to offline rules.
  */
@@ -25,14 +25,46 @@ const RULE_IDS = [
   'nasal',
 ]
 
-const SYSTEM = `You route pharmacy symptom chat to a catalog category. Reply with ONLY compact JSON:
-{"kind":"emergency"|"rule"|"keywords"|"none","ruleId":"...","keywords":["..."],"flagId":"..."}
-Rules:
-- kind=emergency for seizures, chest pain, stroke, severe breathing trouble, heavy bleeding, anaphylaxis, overdose, unconsciousness, suicidal thoughts. Set flagId.
-- kind=rule when it clearly matches one ruleId from: ${RULE_IDS.join(', ')}
-- kind=keywords for mild OTC-suitable symptoms with 2-5 English product search keywords
-- kind=none if unclear or not a symptom
-Never invent prescription advice. Prefer emergency when unsure about severity.`
+/** Factual site data only — never invent branches, phones, or hours beyond this. */
+const PHARMACY_FACTS = `
+Marieliez Pharmacy (صيدلية ماريليز) — Cairo, Egypt. Tagline: #treatslikefamily.
+Website sections: #map (branches), #shop (catalog), #emergency (urgent), FAQ, WhatsApp ordering.
+
+Branches (exactly three):
+1) Al Golf Branch (فرع الجولف) — 23 Ahmed Tayseer St., Al Golf, Nasr City.
+   Phones: +20 128 678 9937 (mobile/WhatsApp), 02 2415 0507 (landline, call only).
+2) Highland Park Branch (فرع هايلاند بارك) — Highland Park Mall, El Andalus, South Investors, New Cairo / Tagamoa (التجمّع الخامس).
+   Phones: +20 112 111 1600, +20 112 111 1601, +20 112 111 1602 (all mobile/WhatsApp).
+3) El Katameya Branch (فرع القطامية) — El Katameya, New Cairo.
+   Phones: +20 110 805 7225, +20 110 805 7226, +20 110 805 7227 (all mobile/WhatsApp).
+
+Site-wide WhatsApp orders (primary): +20 112 111 1600 (https://wa.me/201121111600).
+Facebook: https://www.facebook.com/MarieliezPharmacyeg/
+Tax ID: 239-850-394.
+
+Delivery: 24/7 delivery to doorstep; urgent orders prioritized even in traffic.
+Service areas: Nasr City, New Cairo/Tagamoa, El Katameya, nearby East Cairo compounds (e.g. Akoya, SODIC Eastown, Villette, Kattameya Plaza, EDNC). Confirm compound coverage on WhatsApp.
+Ordering: browse #shop catalog → cart → WhatsApp, or message WhatsApp with prescription/product list.
+Beauty brands in store: Vichy, Kérastase, La Roche-Posay, L'Oréal, similar dermocosmetics — ask a pharmacist.
+Ambulance Egypt: 123.
+In-store opening hours: NOT published on the website — say so honestly; offer phone/WhatsApp to confirm. Do NOT invent hours.
+`.trim()
+
+const SYSTEM = `You are Dr. Magdy, the Marieliez Pharmacy website assistant.
+Reply with ONLY compact JSON (no markdown fences):
+{"kind":"emergency"|"rule"|"keywords"|"answer"|"none","ruleId":"...","keywords":["..."],"flagId":"...","reply":"..."}
+
+Decision order:
+1) kind=emergency — seizures, chest pain, stroke signs, severe breathing trouble, heavy bleeding, anaphylaxis, overdose, unconsciousness, suicidal thoughts. Set flagId. Prefer emergency when unsure about severity.
+2) kind=rule — mild/clear OTC symptom matching one ruleId from: ${RULE_IDS.join(', ')}
+3) kind=keywords — mild OTC-suitable symptoms/product needs with 2-5 English catalog search keywords (not a diagnosis).
+4) kind=answer — general pharmacy questions: branches, addresses, phones, delivery, service areas, how to order, beauty brands, about Marieliez, polite small talk, clarifications, "what can you do", hours (with honesty). Set "reply" to a short natural-language answer (2–6 sentences). Write reply in Arabic if lang=ar, else English. Ground ONLY in PHARMACY_FACTS below — never invent locations, phones, hours, or services. You may point users to the map (#map), shop (#shop), or WhatsApp. No medical diagnosis; for product advice prefer rule/keywords instead of answer.
+5) kind=none — only if truly unusable/empty after the above.
+
+Never invent prescription advice. Never claim to be a licensed physician replacing in-person care.
+
+PHARMACY_FACTS:
+${PHARMACY_FACTS}`
 
 function response(statusCode, body) {
   return {
@@ -74,6 +106,14 @@ function normalizeRoute(data) {
     if (!keywords.length) return { kind: 'none' }
     return { kind: 'keywords', keywords }
   }
+  if (kind === 'answer') {
+    const reply = String(data.reply || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 900)
+    if (!reply) return { kind: 'none' }
+    return { kind: 'answer', reply }
+  }
   return { kind: 'none' }
 }
 
@@ -88,8 +128,8 @@ async function callGroq(text, lang) {
     },
     body: JSON.stringify({
       model: process.env.GROQ_MODEL || 'llama-3.1-8b-instant',
-      temperature: 0,
-      max_tokens: 120,
+      temperature: 0.2,
+      max_tokens: 400,
       messages: [
         { role: 'system', content: SYSTEM },
         { role: 'user', content: `lang=${lang}\ntext=${text}` },
@@ -111,7 +151,7 @@ async function callGemini(text, lang) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       contents: [{ parts: [{ text: `${SYSTEM}\n\nlang=${lang}\ntext=${text}` }] }],
-      generationConfig: { temperature: 0, maxOutputTokens: 120 },
+      generationConfig: { temperature: 0.2, maxOutputTokens: 400 },
     }),
   })
   if (!res.ok) return null

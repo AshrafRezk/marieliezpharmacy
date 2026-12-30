@@ -16,8 +16,8 @@ if (yearEl) yearEl.textContent = String(new Date().getFullYear())
 initFeedback()
 
 const topBar = document.querySelector('[data-elevate]')
-const dockItems = [...document.querySelectorAll('.dock-item')]
-const sections = ['top', 'care', 'shop', 'emergency', 'brands', 'map', 'visit']
+const dockItems = [...document.querySelectorAll('.dock-item[data-nav]')]
+const sections = ['top', 'shop', 'map', 'visit']
   .map((id) => document.getElementById(id))
   .filter(Boolean)
 
@@ -115,7 +115,7 @@ const hideToast = () => {
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault()
   deferredPrompt = event
-  window.setTimeout(showToast, 1800)
+  window.setTimeout(showToast, 45000)
 })
 
 acceptBtn?.addEventListener('click', async () => {

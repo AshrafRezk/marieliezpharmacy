@@ -182,19 +182,74 @@ export function initSymptomBot(api) {
     api.onContinueWhatsApp?.()
   }
 
-  function recordTurn(role, text) {
+  function recordTurn(role, text, { asFeeling = true } = {}) {
     const cleaned = String(text || '')
       .replace(/\s+/g, ' ')
       .trim()
     if (!cleaned) return
     state.turns.push({ role, text: cleaned })
-    if (role === 'user') {
+    if (role === 'user' && asFeeling) {
       const key = normalizeTrigger(cleaned)
       if (key && !state.feelings.some((f) => normalizeTrigger(f) === key)) {
         state.feelings.push(cleaned)
       }
       updateWhatsAppChrome()
     }
+  }
+
+  /** Drop a general Q&A user line from WhatsApp "feelings" intent. */
+  function untrackFeeling(text) {
+    const key = normalizeTrigger(text)
+    if (!key) return
+    const idx = state.feelings.findIndex((f) => normalizeTrigger(f) === key)
+    if (idx >= 0) {
+      state.feelings.splice(idx, 1)
+      updateWhatsAppChrome()
+    }
+  }
+
+  /** Offline heuristic: locations, hours, contact, about, greetings — not symptoms. */
+  function looksLikeGeneralQuery(text) {
+    if (matchSymptomRules(text).length) return false
+    const q = normalizeTrigger(text)
+    if (!q) return false
+    // Short greetings / thanks
+    if (/^(hi|hello|hey|thanks|thank you|thx|اهلا|مرحبا|شكرا|شكرا لك)[\s!.?]*$/i.test(q)) {
+      return true
+    }
+    const patterns = [
+      /\b(where|branch|branches|location|locations|address|map|hours|opening hours|phone|whatsapp|contact|delivery|deliver|facebook|about|marieliez|who are you|what can you|how to order|service area|compound)\b/,
+      /(فرع|فروع|عنوان|عناوين|خريط|ساعات العمل|مواعيد|واتساب|تليفون|تلفون|هاتف|فين|اين|توصيل|كمباوند|مين انت|ايه اللي تقدر|ازاي اطلب)/,
+      /(highland park|al golf|katameya|قطام|جولف|هايلاند|تجمع الخامس|nasr city|مدينة نصر)/,
+    ]
+    return patterns.some((re) => re.test(q))
+  }
+
+  function generalNavHtml() {
+    return `
+      <div class="bot-actions-row">
+        <a class="btn btn-tonal btn-sm" href="#map">${escapeHtml(t('bot.generalMap'))}</a>
+        <a class="btn btn-filled btn-sm" href="${escapeHtml(WHATSAPP_URL)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('bot.generalWa'))}</a>
+      </div>`
+  }
+
+  function showAnswerReply(reply, userText) {
+    untrackFeeling(userText)
+    appendBubble(
+      'assist',
+      `<p>${escapeHtml(reply)}</p>${generalNavHtml()}`,
+      reply,
+    )
+  }
+
+  function showGeneralOffline(userText) {
+    untrackFeeling(userText)
+    const body = t('bot.generalOffline')
+    appendBubble(
+      'assist',
+      `<p>${escapeHtml(body)}</p>${generalNavHtml()}`,
+      body,
+    )
   }
 
   function scrollThread() {
@@ -443,6 +498,16 @@ export function initSymptomBot(api) {
     }
     if (ai?.kind === 'keywords' && ai.keywords?.length) {
       showRecommendations(null, ai.keywords, ai.categorySlugs, trimmed)
+      return
+    }
+    if (ai?.kind === 'answer' && ai.reply) {
+      showAnswerReply(ai.reply, trimmed)
+      return
+    }
+
+    // Soft-fail / AI none: keep catalog rules for symptoms; general Qs get a helpful offline tip.
+    if (looksLikeGeneralQuery(trimmed)) {
+      showGeneralOffline(trimmed)
       return
     }
 

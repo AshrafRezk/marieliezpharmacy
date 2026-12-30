@@ -6,6 +6,17 @@ import {
   formatPrice,
   mapsLocationUrl,
 } from './config.js'
+import {
+  DEPARTMENTS,
+  FEATURED_BRANDS,
+  REQUEST_ITEMS,
+  SHELVES,
+  SITE_URL,
+  TRENDING_SLUGS,
+  isPharmacistOnly,
+  pickBySlug,
+  sizedImage,
+} from './data/storefront.js'
 import { categoryLabel, getLang, onLangChange, t } from './i18n.js'
 import {
   getGeolocationPermissionState,
@@ -16,10 +27,14 @@ import {
 } from './location-permission.js'
 import { searchProducts } from './search.js'
 import { initSymptomBot } from './symptom-bot.js'
+import { SIGNAL, forgetTaste, noteInterest, pickForShopper } from './taste.js'
 
 const CART_KEY = 'marieliez-cart-v1'
+const DELIVERY_KEY = 'marieliez-delivery-v1'
+const LAST_ORDER_KEY = 'marieliez-last-order-v1'
 const BOT_NUDGE_KEY = 'marieliez-bot-nudge-session'
 const PAGE_SIZE = 24
+const SUGGESTIONS = 6
 
 const escapeHtml = (value) =>
   String(value)
@@ -29,58 +44,67 @@ const escapeHtml = (value) =>
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;')
 
+function readStore(key, fallback) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key))
+    return parsed && typeof parsed === 'object' ? parsed : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function writeStore(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    /* private mode / full storage: the page still works for this visit */
+  }
+}
+
+const EMPTY_LISTING = { category: 'all', subcategory: '', query: '', maxPrice: 0, shelf: '' }
+
+const savedDelivery = readStore(DELIVERY_KEY, {})
+
 const state = {
   products: [],
   categories: [],
-  category: 'all',
-  query: '',
+  /** What the full product grid is showing. */
+  listing: { ...EMPTY_LISTING },
+  sort: 'featured',
   visible: PAGE_SIZE,
-  cart: loadCart(),
+  cart: readStore(CART_KEY, {}),
   catalogReady: false,
-  checkoutStep: 'cart',
-  /** When true, delivery/WhatsApp is allowed even with an empty cart (symptom-bot flow). */
+  /** When true, WhatsApp is allowed even with an empty cart (symptom-bot flow). */
   checkoutFromBot: false,
   delivery: {
-    name: '',
+    name: String(savedDelivery.name || ''),
+    address: String(savedDelivery.address || ''),
+    notes: '',
     lat: null,
     lng: null,
-    building: '',
-    street: '',
-    area: '',
-    notes: '',
   },
 }
 
 /** @type {ReturnType<typeof initSymptomBot> | null} */
 let symptomBot = null
 
-function loadCart() {
-  try {
-    const raw = localStorage.getItem(CART_KEY)
-    if (!raw) return {}
-    const parsed = JSON.parse(raw)
-    return parsed && typeof parsed === 'object' ? parsed : {}
-  } catch {
-    return {}
-  }
-}
-
-function saveCart() {
-  localStorage.setItem(CART_KEY, JSON.stringify(state.cart))
-}
-
-function cartCount() {
-  return Object.values(state.cart).reduce((sum, qty) => sum + qty, 0)
-}
+const $ = (selector) => document.querySelector(selector)
+const productById = (id) => state.products.find((p) => p.id === id)
 
 function cartLines() {
   return Object.entries(state.cart)
     .map(([id, qty]) => {
-      const product = state.products.find((p) => p.id === id)
+      const product = productById(id)
       if (!product || qty < 1) return null
       return { product, qty }
     })
     .filter(Boolean)
+}
+
+/** Counts stored items until the catalog loads, then only items that still exist. */
+function cartCount() {
+  if (!state.catalogReady) return Object.values(state.cart).reduce((sum, qty) => sum + qty, 0)
+  return cartLines().reduce((sum, { qty }) => sum + qty, 0)
 }
 
 /** Unit × qty when the catalog price is a finite number; otherwise null. */
@@ -103,29 +127,427 @@ function cartHasUnpricedItems() {
   return cartLines().some(({ product, qty }) => lineAmount(product, qty) == null)
 }
 
-function filteredProducts() {
-  return searchProducts(state.products, state.query, { category: state.category })
+/* -- Listing (the full product grid) -- */
+
+/** Trending first, then one item from each department in turn, so "All" never opens on one aisle. */
+function featuredOrder(products) {
+  const trending = pickBySlug(products, TRENDING_SLUGS)
+  const used = new Set(trending)
+  const aisles = DEPARTMENTS.map((slug) =>
+    products.filter((p) => p.categorySlug === slug && !used.has(p)),
+  )
+  const out = [...trending]
+  for (let i = 0; aisles.some((aisle) => i < aisle.length); i++) {
+    for (const aisle of aisles) if (aisle[i]) out.push(aisle[i])
+  }
+  const placed = new Set(out)
+  return out.concat(products.filter((p) => !placed.has(p)))
+}
+
+function listedProducts() {
+  const { category, subcategory, query, maxPrice, shelf } = state.listing
+  let list = shelf
+    ? SHELVES.find((s) => s.id === shelf).pick(state.products)
+    : searchProducts(state.products, query, { category })
+  if (subcategory) list = list.filter((p) => p.subcategorySlug === subcategory)
+  if (maxPrice) list = list.filter((p) => p.price <= maxPrice && !isPharmacistOnly(p))
+  if (state.sort === 'featured' && !query && !shelf) {
+    const likely = pickForShopper(list, new Set(), 12)
+    if (likely.length) list = [...new Set([...likely, ...list])]
+  }
+  if (state.sort === 'low') return [...list].sort((a, b) => a.price - b.price)
+  if (state.sort === 'high') return [...list].sort((a, b) => b.price - a.price)
+  if (state.sort === 'name') return [...list].sort((a, b) => a.title.localeCompare(b.title))
+  return list
+}
+
+function listingTitle() {
+  const { category, subcategory, query, maxPrice, shelf } = state.listing
+  if (shelf) return t(`shelf.${shelf}`)
+  if (query) return t('store.resultsFor', { q: query })
+  if (maxPrice) return t('store.under', { n: maxPrice })
+  const cat = state.categories.find((c) => c.slug === category)
+  if (!cat) return t('store.allTitle')
+  const sub = cat.subcategories?.find((s) => s.slug === subcategory)
+  return sub ? sub.name : categoryLabel(cat.slug, cat.name)
+}
+
+/** Point the full grid at a category, search, shelf or price, and bring it into view. */
+function openListing(patch = {}, { scroll = true } = {}) {
+  state.listing = { ...EMPTY_LISTING, ...patch }
+  state.visible = PAGE_SIZE
+  const input = $('[data-shop-search]')
+  if (input) input.value = state.listing.query
+  hideSuggestions()
+  if (state.listing.query) {
+    searchProducts(state.products, state.listing.query)
+      .slice(0, 3)
+      .forEach((p) => noteInterest(p, SIGNAL.search))
+  }
+  renderListing()
+  if (scroll) {
+    renderShelves()
+    document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    $('[data-shop-heading]')?.focus({ preventScroll: true })
+  }
+}
+
+function productCountLabel(n) {
+  const formatted = n.toLocaleString(getLang() === 'ar' ? 'ar-EG' : 'en-EG')
+  return t(n === 1 ? 'shop.products_one' : 'shop.products_other', { n: formatted })
+}
+
+/* -- Product cards -- */
+
+function qtyControl(product) {
+  const qty = state.cart[product.id] || 0
+  if (!qty) {
+    return `<button type="button" class="btn btn-filled btn-sm shop-add" data-action="inc" aria-label="${escapeHtml(`${t('shop.add')}: ${product.title}`)}">${escapeHtml(t('shop.add'))}</button>`
+  }
+  return `<div class="shop-qty" role="group" aria-label="${escapeHtml(t('shop.qtyAria', { title: product.title }))}">
+      <button type="button" class="shop-qty-btn" data-action="dec" aria-label="${escapeHtml(t('shop.dec'))}">−</button>
+      <span class="shop-qty-value" aria-live="polite">${qty}</span>
+      <button type="button" class="shop-qty-btn" data-action="inc" aria-label="${escapeHtml(t('shop.inc'))}">+</button>
+    </div>`
+}
+
+function productImage(product, width) {
+  return product.image
+    ? `<img src="${escapeHtml(sizedImage(product.image, width))}" alt="" width="${width}" height="${width}" loading="lazy" decoding="async" />`
+    : `<span class="shop-card-placeholder" aria-hidden="true"></span>`
+}
+
+function productCard(product) {
+  return `
+    <article class="shop-card" data-product-id="${escapeHtml(product.id)}">
+      <button type="button" class="shop-card-open" data-action="open" aria-label="${escapeHtml(t('product.view', { title: product.title }))}">
+        <span class="shop-card-media">${productImage(product, 300)}</span>
+        <span class="shop-card-brand">${escapeHtml(product.brand || product.subcategory || '')}</span>
+        <span class="shop-card-title">${escapeHtml(product.title)}</span>
+      </button>
+      <p class="shop-card-price">${escapeHtml(formatPrice(product.price))}</p>
+      <div class="shop-card-actions" data-qty>${qtyControl(product)}</div>
+    </article>`
+}
+
+/** Refresh the add / quantity control wherever this product is on screen. */
+function syncProduct(id) {
+  const product = productById(id)
+  if (!product) return
+  document.querySelectorAll(`[data-product-id="${CSS.escape(id)}"] [data-qty]`).forEach((slot) => {
+    const focused = slot.contains(document.activeElement)
+      ? document.activeElement.dataset.action
+      : ''
+    slot.innerHTML = qtyControl(product)
+    if (focused) {
+      ;(slot.querySelector(`[data-action="${focused}"]`) || slot.querySelector('button')).focus({
+        preventScroll: true,
+      })
+    }
+  })
 }
 
 function setCartQty(productId, qty) {
   if (qty <= 0) delete state.cart[productId]
   else state.cart[productId] = qty
-  saveCart()
-  renderCartChrome()
-  renderCartDrawer()
+  writeStore(CART_KEY, state.cart)
+  syncProduct(productId)
+  renderCart()
+}
+
+/* -- Rendering -- */
+
+function renderListing() {
+  const { category, subcategory, query, maxPrice, shelf } = state.listing
+  const unfiltered = category === 'all' && !query && !maxPrice && !shelf
+
+  const heading = $('[data-shop-heading]')
+  if (heading) heading.textContent = listingTitle()
+  $('[data-shop-clear]').hidden = unfiltered
+  document.querySelectorAll('.dept-nav a').forEach((link) => {
+    const on =
+      (link.dataset.listingShelf && link.dataset.listingShelf === shelf) ||
+      (link.dataset.listingCategory && !query && link.dataset.listingCategory === category)
+    link.classList.toggle('is-active', Boolean(on))
+  })
+
+  const chip = (slug, name, active, attr) =>
+    `<button type="button" class="shop-chip${active ? ' is-active' : ''}" aria-pressed="${active}" ${attr}="${escapeHtml(slug)}">${escapeHtml(name)}</button>`
+  $('[data-shop-categories]').innerHTML = [
+    chip('all', t('shop.all'), category === 'all', 'data-category'),
+    ...state.categories.map((c) =>
+      chip(c.slug, categoryLabel(c.slug, c.name), category === c.slug, 'data-category'),
+    ),
+  ].join('')
+
+  const subs = state.categories.find((c) => c.slug === category)?.subcategories || []
+  const subRow = $('[data-shop-subcategories]')
+  subRow.hidden = subs.length < 2
+  subRow.innerHTML = subs
+    .map((s) => chip(s.slug, s.name, subcategory === s.slug, 'data-subcategory'))
+    .join('')
+
+  const grid = $('[data-shop-grid]')
+  const meta = $('[data-shop-meta]')
+  const more = $('[data-shop-more]')
+  if (!state.catalogReady) {
+    grid.innerHTML = `<p class="shop-status">${escapeHtml(t('shop.loading'))}</p>`
+    return
+  }
+  const all = listedProducts()
+  const slice = all.slice(0, state.visible)
+  grid.innerHTML = slice.length
+    ? slice.map(productCard).join('')
+    : `<p class="shop-status">${escapeHtml(t('shop.empty'))}</p>`
+  meta.textContent = productCountLabel(all.length)
+  more.hidden = slice.length >= all.length
+}
+
+function renderStorefront() {
+  if (!state.catalogReady) return
+  const bySlug = new Map(state.products.map((p) => [p.slug, p]))
+
+  $('[data-hero-products]').innerHTML = TRENDING_SLUGS.slice(0, 3)
+    .map((slug) => bySlug.get(slug))
+    .filter(Boolean)
+    .map((p) => `<img src="${escapeHtml(sizedImage(p.image, 400))}" alt="" width="400" height="400" />`)
+    .join('')
+
+  $('[data-departments]').innerHTML = DEPARTMENTS.map((slug) => {
+    const category = state.categories.find((c) => c.slug === slug)
+    if (!category) return ''
+    return `<a class="dept-card" href="/c/${slug}/" data-listing-category="${slug}">
+        <span class="dept-media">${productImage({ image: category.imageUrl }, 240)}</span>
+        <span>${escapeHtml(categoryLabel(slug, category.name))}</span>
+      </a>`
+  }).join('')
+
+  $('[data-brand-chips]').innerHTML = FEATURED_BRANDS.map(
+    (brand) =>
+      `<button type="button" class="shop-chip" data-brand="${escapeHtml(brand)}">${escapeHtml(brand)}</button>`,
+  ).join('')
+
+  renderShelves()
+}
+
+function renderShelves() {
+  if (!state.catalogReady) return
+  const again = readStore(LAST_ORDER_KEY, []).map?.(productById).filter(Boolean) || []
+  const shelves = SHELVES.map((s) => ({ id: s.id, items: s.pick(state.products), more: true }))
+  const picked = pickForShopper(
+    state.products,
+    new Set([...Object.keys(state.cart), ...again.map((p) => p.id)]),
+  )
+  if (picked.length >= 4) shelves.unshift({ id: 'picked', items: picked, more: false })
+  if (again.length) shelves.unshift({ id: 'again', items: again, more: false })
+
+  $('[data-shelves]').innerHTML = shelves
+    .filter((s) => s.items.length)
+    .map(
+      ({ id, items, more }) => `
+      <section class="store-section shelf" id="shelf-${id}" aria-labelledby="shelf-title-${id}">
+        <div class="shelf-head">
+          <h2 id="shelf-title-${id}">${escapeHtml(t(`shelf.${id}`))}</h2>
+          ${more ? `<button type="button" class="text-btn" data-shelf-all="${id}">${escapeHtml(t('store.seeAll'))}</button>` : ''}
+          ${
+            id === 'picked' || id === 'again'
+              ? `<p class="shelf-note">${escapeHtml(t(`shelf.${id}Note`))} <button type="button" data-shelf-forget="${id}">${escapeHtml(t('shelf.forget'))}</button></p>`
+              : ''
+          }
+          <div class="shelf-arrows">
+            <button type="button" data-shelf-scroll="-1" aria-label="${escapeHtml(t('shelf.prev'))}">‹</button>
+            <button type="button" data-shelf-scroll="1" aria-label="${escapeHtml(t('shelf.next'))}">›</button>
+          </div>
+        </div>
+        <div class="shelf-track">${items.map(productCard).join('')}</div>
+      </section>`,
+    )
+    .join('')
+}
+
+function renderRequests() {
+  const ask = (name) =>
+    escapeHtml(buildWhatsAppUrl(t('store.requestMessage', { name })))
+  $('[data-request-grid]').innerHTML =
+    REQUEST_ITEMS.map(
+      (item) => `
+      <a class="request-card" href="${ask(item.name)}" target="_blank" rel="noopener noreferrer">
+        <span class="request-kind">${escapeHtml(item[getLang()])}</span>
+        <strong dir="auto">${escapeHtml(item.name)}</strong>
+        <span class="request-cta">${escapeHtml(t('store.requestCta'))}</span>
+      </a>`,
+    ).join('') +
+    `<a class="request-card request-card-other" href="${ask('')}" target="_blank" rel="noopener noreferrer">
+        <strong>${escapeHtml(t('store.requestOther'))}</strong>
+        <span class="request-cta">${escapeHtml(t('store.requestCta'))}</span>
+      </a>`
+  const rx = $('[data-rx-link]')
+  if (rx) rx.href = buildWhatsAppUrl(t('store.rxMessage'))
+}
+
+function renderCart() {
+  const count = cartCount()
+  const lines = cartLines()
+  document.querySelectorAll('[data-cart-count]').forEach((el) => {
+    el.textContent = String(count)
+    if (el.classList.contains('cart-badge')) el.hidden = count === 0
+  })
+  const pill = document.getElementById('cart-pill')
+  if (pill) pill.hidden = count === 0
+  const pillTotal = $('[data-cart-pill-total]')
+  if (pillTotal) pillTotal.textContent = lines.length ? formatPrice(cartTotal()) : ''
+  document.getElementById('bot-fab')?.setAttribute('aria-label', t('bot.openAria'))
+
+  const body = $('[data-cart-body]')
+  if (!body) return
+  const canOrder = lines.length > 0 || canSendWhatsApp()
+  $('[data-cart-form]').hidden = !canOrder
+  $('[data-cart-footer]').hidden = !canOrder
+
+  if (lines.length) {
+    body.innerHTML = lines
+      .map(
+        ({ product, qty }) => `
+        <div class="cart-line" data-product-id="${escapeHtml(product.id)}">
+          <span class="cart-line-media">${productImage(product, 120)}</span>
+          <div class="cart-line-info">
+            <strong>${escapeHtml(product.title)}</strong>
+            <span class="cart-line-price">${escapeHtml(formatPrice(lineAmount(product, qty)))}</span>
+            <div class="cart-line-side">
+              <div data-qty>${qtyControl(product)}</div>
+              <button type="button" class="text-btn" data-action="remove">${escapeHtml(t('cart.remove'))}</button>
+            </div>
+          </div>
+        </div>`,
+      )
+      .join('')
+  } else if (canOrder) {
+    const feelings = symptomBot?.getCustomerIntent?.().feelings || []
+    body.innerHTML = `
+      <div class="cart-delivery-summary cart-delivery-summary--intent">
+        <p class="cart-delivery-summary-label">${escapeHtml(t('cart.botIntentTitle'))}</p>
+        <ul class="cart-intent-list">${feelings.map((f) => `<li>${escapeHtml(f)}</li>`).join('')}</ul>
+        <p class="shop-status">${escapeHtml(t('cart.emptyFromBot'))}</p>
+      </div>`
+  } else {
+    body.innerHTML = `<div class="cart-empty">
+        <p class="shop-status">${escapeHtml(t('cart.empty'))}</p>
+        <button type="button" class="btn btn-filled" data-cart-browse>${escapeHtml(t('cart.browse'))}</button>
+      </div>`
+  }
+
+  $('[data-cart-total]').textContent = formatPrice(cartTotal())
+  const partial = $('[data-cart-total-partial]')
+  partial.hidden = !cartHasUnpricedItems()
+  if (!partial.hidden) partial.textContent = t('cart.totalPartial')
+}
+
+/* -- Product window -- */
+
+function productLink(product) {
+  return isPharmacistOnly(product)
+    ? `${SITE_URL}/?p=${encodeURIComponent(product.slug)}`
+    : `${SITE_URL}/p/${product.slug}/`
+}
+
+function openProduct(id) {
+  const dialog = document.getElementById('product-dialog')
+  const product = productById(id)
+  if (!dialog || !product) return
+  noteInterest(product, SIGNAL.open)
+  const similar = state.products
+    .filter(
+      (p) =>
+        p.id !== id &&
+        p.image &&
+        p.subcategorySlug === product.subcategorySlug &&
+        !isPharmacistOnly(p),
+    )
+    .sort(
+      (a, b) =>
+        (b.brand === product.brand) - (a.brand === product.brand) ||
+        Math.abs(a.price - product.price) - Math.abs(b.price - product.price),
+    )
+    .slice(0, 8)
+  const ingredients = product.activeIngredients || []
+
+  dialog.innerHTML = `
+    <button type="button" class="product-close" data-product-close aria-label="${escapeHtml(t('product.close'))}">×</button>
+    <div class="product-sheet">
+      <div class="product-main" data-product-id="${escapeHtml(product.id)}">
+        <div class="product-media">${productImage(product, 600)}</div>
+        <div class="product-info">
+          <p class="shop-card-brand">${escapeHtml(product.brand || product.subcategory || product.category)}</p>
+          <h2 id="product-dialog-title">${escapeHtml(product.title)}</h2>
+          <p class="product-price">${escapeHtml(formatPrice(product.price))}</p>
+          <p class="cart-hint">${escapeHtml(t('shop.priceDisclaimer') || PRICE_DISCLAIMER)}</p>
+          ${
+            ingredients.length
+              ? `<p class="product-ingredients"><strong>${escapeHtml(t('product.ingredients'))}:</strong> ${escapeHtml(ingredients.join(', '))}</p>`
+              : ''
+          }
+          ${isPharmacistOnly(product) ? `<p class="product-warning">${escapeHtml(t('product.pharmacist'))}</p>` : ''}
+          <div class="product-actions">
+            <div data-qty>${qtyControl(product)}</div>
+            <button type="button" class="btn btn-tonal" data-action="buy">${escapeHtml(t('product.buyNow'))}</button>
+            <button type="button" class="text-btn" data-action="share">${escapeHtml(t('product.share'))}</button>
+          </div>
+        </div>
+      </div>
+      ${
+        similar.length
+          ? `<h3>${escapeHtml(t('product.similar'))}</h3><div class="shelf-track">${similar.map(productCard).join('')}</div>`
+          : ''
+      }
+    </div>`
+  if (!dialog.open) dialog.showModal()
+}
+
+function closeProduct() {
+  const dialog = document.getElementById('product-dialog')
+  if (dialog?.open) dialog.close()
+}
+
+/* -- Search suggestions -- */
+
+function hideSuggestions() {
+  const box = $('[data-search-suggest]')
+  if (box) box.hidden = true
+}
+
+function renderSuggestions() {
+  const box = $('[data-search-suggest]')
+  const query = $('[data-shop-search]').value.trim()
+  if (!box || query.length < 2 || !state.catalogReady) return hideSuggestions()
+  const results = searchProducts(state.products, query)
+  box.innerHTML = results.length
+    ? results
+        .slice(0, SUGGESTIONS)
+        .map(
+          (p) => `
+        <button type="button" class="suggest-item" data-suggest="${escapeHtml(p.id)}">
+          ${productImage(p, 100)}
+          <span>${escapeHtml(p.title)}</span>
+          <strong>${escapeHtml(formatPrice(p.price))}</strong>
+        </button>`,
+        )
+        .join('') +
+      `<button type="submit" class="suggest-all">${escapeHtml(t('store.seeResults', { n: results.length }))}</button>`
+    : `<p class="shop-status">${escapeHtml(t('shop.empty'))}</p>`
+  box.hidden = false
+}
+
+/* -- Cart + WhatsApp order -- */
+
+function readDeliveryFields() {
+  state.delivery.name = $('[data-cart-name]')?.value.trim() || ''
+  state.delivery.address = $('[data-cart-address]')?.value.trim() || ''
+  state.delivery.notes = $('[data-cart-notes]')?.value.trim() || ''
 }
 
 function branchLabel(branch) {
   if (!branch) return ''
   return branch.nameKey ? t(branch.nameKey) : branch.name
-}
-
-function readDeliveryFields() {
-  state.delivery.name = document.querySelector('[data-cart-name]')?.value?.trim() || ''
-  state.delivery.building = document.querySelector('[data-cart-building]')?.value?.trim() || ''
-  state.delivery.street = document.querySelector('[data-cart-street]')?.value?.trim() || ''
-  state.delivery.area = document.querySelector('[data-cart-area]')?.value?.trim() || ''
-  state.delivery.notes = document.querySelector('[data-cart-notes]')?.value?.trim() || ''
 }
 
 /** Closest branch when pin exists; otherwise Tagamo3 primary for WhatsApp. */
@@ -134,7 +556,6 @@ function orderBranchId() {
 }
 
 function buildOrderMessage() {
-  readDeliveryFields()
   const lines = cartLines()
   const rows = lines.map(({ product, qty }) => {
     const amount = lineAmount(product, qty)
@@ -171,16 +592,12 @@ function buildOrderMessage() {
     parts.push('')
   }
 
-  const { name, building, street, area, notes, lat, lng } = state.delivery
+  const { name, address, notes, lat, lng } = state.delivery
   const closest = findClosestBranch(lat, lng)
-  const hasDetails =
-    name || building || street || area || notes || (lat != null && lng != null)
-  if (hasDetails) {
+  if (name || address || notes || lat != null) {
     parts.push(t('cart.orderAddressIntro'))
     if (name) parts.push(`${t('cart.orderName')} ${name}`)
-    if (building) parts.push(`${t('cart.orderBuilding')} ${building}`)
-    if (street) parts.push(`${t('cart.orderStreet')} ${street}`)
-    if (area) parts.push(`${t('cart.orderArea')} ${area}`)
+    if (address) parts.push(`${t('cart.orderAddress')} ${address}`)
     if (notes) parts.push(`${t('cart.orderNotes')} ${notes}`)
     const link = mapsLocationUrl(lat, lng)
     if (link) parts.push(`${t('cart.orderMap')} ${link}`)
@@ -201,275 +618,38 @@ function canSendWhatsApp() {
   return (intent.feelings?.length || 0) > 0 || (intent.turns || []).some((turn) => turn.role === 'user')
 }
 
-function productCountLabel(n) {
-  const formatted = n.toLocaleString(getLang() === 'ar' ? 'ar-EG' : 'en-EG')
-  if (getLang() === 'ar') {
-    if (n === 1) return t('shop.products_one', { n: formatted })
-    return t('shop.products_other', { n: formatted })
-  }
-  if (n === 1) return t('shop.products_one', { n: formatted })
-  return t('shop.products_other', { n: formatted })
-}
-
-function renderCategories(root) {
-  const chips = root.querySelector('[data-shop-categories]')
-  if (!chips) return
-  const items = [
-    { slug: 'all', name: t('shop.all') },
-    ...state.categories.map((c) => ({
-      slug: c.slug,
-      name: categoryLabel(c.slug, c.name),
-    })),
-  ]
-  chips.innerHTML = items
-    .map(
-      (c) => `
-      <button
-        type="button"
-        class="shop-chip${state.category === c.slug ? ' is-active' : ''}"
-        data-category="${escapeHtml(c.slug)}"
-      >${escapeHtml(c.name)}</button>`,
-    )
-    .join('')
-  chips.setAttribute('aria-label', t('shop.categoriesAria'))
-}
-
-function productCard(product) {
-  const qty = state.cart[product.id] || 0
-  const img = product.image
-    ? `<img src="${escapeHtml(product.image)}" alt="" width="120" height="120" loading="lazy" decoding="async" />`
-    : `<span class="shop-card-placeholder" aria-hidden="true"></span>`
-
-  return `
-    <article class="shop-card" data-product-id="${escapeHtml(product.id)}">
-      <div class="shop-card-media">${img}</div>
-      <div class="shop-card-body">
-        <p class="shop-card-cat">${escapeHtml(product.subcategory || product.category)}</p>
-        <h3 class="shop-card-title">${escapeHtml(product.title)}</h3>
-        <p class="shop-card-price">${escapeHtml(formatPrice(product.price))}</p>
-        <div class="shop-card-actions">
-          ${
-            qty > 0
-              ? `<div class="shop-qty" role="group" aria-label="${escapeHtml(t('shop.qtyAria', { title: product.title }))}">
-                  <button type="button" class="shop-qty-btn" data-action="dec" aria-label="${escapeHtml(t('shop.dec'))}">−</button>
-                  <span class="shop-qty-value" aria-live="polite">${qty}</span>
-                  <button type="button" class="shop-qty-btn" data-action="inc" aria-label="${escapeHtml(t('shop.inc'))}">+</button>
-                </div>`
-              : `<button type="button" class="btn btn-tonal btn-sm shop-add" data-action="add">${escapeHtml(t('shop.add'))}</button>`
-          }
-        </div>
-      </div>
-    </article>`
-}
-
-function renderGrid(root) {
-  const grid = root.querySelector('[data-shop-grid]')
-  const meta = root.querySelector('[data-shop-meta]')
-  const more = root.querySelector('[data-shop-more]')
-  if (!grid) return
-
-  const all = filteredProducts()
-  const slice = all.slice(0, state.visible)
-
-  if (!state.catalogReady) {
-    grid.innerHTML = `<p class="shop-status">${escapeHtml(t('shop.loading'))}</p>`
-    if (meta) meta.textContent = ''
-    if (more) more.hidden = true
-    return
-  }
-
-  if (!slice.length) {
-    grid.innerHTML = `<p class="shop-status">${escapeHtml(t('shop.empty'))}</p>`
-  } else {
-    grid.innerHTML = slice.map(productCard).join('')
-  }
-
-  if (meta) meta.textContent = productCountLabel(all.length)
-  if (more) {
-    more.hidden = slice.length >= all.length
-    const label = more.querySelector('span')
-    if (label) label.textContent = t('shop.more')
-  }
-}
-
-function renderCartChrome() {
-  const count = cartCount()
-  document.querySelectorAll('[data-cart-count]').forEach((el) => {
-    el.textContent = String(count)
-    el.hidden = count === 0
-  })
-  const fab = document.getElementById('cart-fab')
-  if (fab) {
-    fab.hidden = count === 0
-    fab.setAttribute('aria-label', t('cart.openAria'))
-  }
-  document.getElementById('float-dock')?.classList.toggle('has-cart', count > 0)
-  const botFab = document.getElementById('bot-fab')
-  if (botFab) botFab.setAttribute('aria-label', t('bot.openAria'))
-}
-
-function setCheckoutStep(step) {
-  state.checkoutStep = step
-  const cartFooter = document.querySelector('[data-cart-footer-cart]')
-  const deliveryFooter = document.querySelector('[data-cart-footer-delivery]')
-  if (cartFooter) cartFooter.hidden = step !== 'cart'
-  if (deliveryFooter) deliveryFooter.hidden = step !== 'delivery'
-  const title = document.getElementById('cart-title')
-  if (title) {
-    title.textContent = step === 'delivery' ? t('cart.deliveryTitle') : t('cart.title')
-  }
-  const waBtn = document.querySelector('[data-cart-whatsapp]')
-  if (waBtn) {
-    const ok = step === 'delivery' ? canSendWhatsApp() : cartCount() > 0
-    waBtn.disabled = !ok
-    waBtn.setAttribute('aria-disabled', ok ? 'false' : 'true')
-  }
-}
-
-function enterDeliveryStep() {
-  setCheckoutStep('delivery')
-  renderCartDrawer()
-  if (state.delivery.lat == null) {
-    // Quiet attempt — modal only when the user taps “Use my location”.
-    requestLocation({ silentUnsupported: true, offerHelp: false })
-  }
-  window.setTimeout(() => {
-    document.querySelector('[data-cart-name]')?.focus()
-  }, 80)
-}
-
-function renderCartDrawer() {
-  const body = document.querySelector('[data-cart-body]')
-  const totalEl = document.querySelector('[data-cart-total]')
-  const checkout = document.querySelector('[data-cart-checkout]')
-  if (!body) return
-
-  const lines = cartLines()
-  if (!lines.length) {
-    if (state.checkoutStep === 'delivery' && state.checkoutFromBot) {
-      const intent = symptomBot?.getCustomerIntent?.() || { feelings: [], turns: [] }
-      const feelings = intent.feelings || []
-      const feelList = feelings.length
-        ? `<ul class="cart-intent-list">${feelings
-            .map((f) => `<li>${escapeHtml(f)}</li>`)
-            .join('')}</ul>`
-        : ''
-      body.innerHTML = `
-        <div class="cart-delivery-summary cart-delivery-summary--intent">
-          <p class="cart-delivery-summary-label">${escapeHtml(t('cart.botIntentTitle'))}</p>
-          ${feelList}
-          <p class="shop-status">${escapeHtml(t('cart.emptyFromBot'))}</p>
-        </div>`
-    } else {
-      body.innerHTML = `<p class="shop-status">${escapeHtml(t('cart.empty'))}</p>`
-      if (state.checkoutStep !== 'cart') setCheckoutStep('cart')
-    }
-  } else if (state.checkoutStep === 'cart') {
-    body.innerHTML = lines
-      .map(({ product, qty }) => {
-        const amount = lineAmount(product, qty)
-        return `
-          <div class="cart-line" data-product-id="${escapeHtml(product.id)}">
-            <div class="cart-line-info">
-              <strong>${escapeHtml(product.title)}</strong>
-              <span>${escapeHtml(formatPrice(product.price))} ${escapeHtml(t('cart.each'))}</span>
-            </div>
-            <div class="cart-line-side">
-              <div class="shop-qty" role="group" aria-label="${escapeHtml(t('cart.qty'))}">
-                <button type="button" class="shop-qty-btn" data-action="dec" aria-label="${escapeHtml(t('shop.dec'))}">−</button>
-                <span class="shop-qty-value">${qty}</span>
-                <button type="button" class="shop-qty-btn" data-action="inc" aria-label="${escapeHtml(t('shop.inc'))}">+</button>
-              </div>
-              <span class="cart-line-price">${escapeHtml(formatPrice(amount))}</span>
-            </div>
-          </div>`
-      })
-      .join('')
-  } else {
-    const partialNote = cartHasUnpricedItems()
-      ? `<p class="price-disclaimer" role="note">${escapeHtml(t('cart.totalPartial'))}</p>`
-      : ''
-    body.innerHTML = `
-      <div class="cart-delivery-summary">
-        <p class="cart-delivery-summary-label">${escapeHtml(t('cart.orderSummary'))}</p>
-        <ul>
-          ${lines
-            .map(({ product, qty }) => {
-              const amount = lineAmount(product, qty)
-              return `<li><span>${escapeHtml(`${qty}× ${product.title}`)}</span><strong>${escapeHtml(formatPrice(amount))}</strong></li>`
-            })
-            .join('')}
-        </ul>
-        <p class="cart-delivery-summary-total">
-          <span>${escapeHtml(t('cart.total'))}</span>
-          <strong>${escapeHtml(formatPrice(cartTotal()))}</strong>
-        </p>
-        ${partialNote}
-      </div>`
-  }
-
-  if (totalEl) totalEl.textContent = formatPrice(cartTotal())
-  const partialEl = document.querySelector('[data-cart-total-partial]')
-  if (partialEl) {
-    const showPartial = lines.length > 0 && cartHasUnpricedItems()
-    partialEl.hidden = !showPartial
-    if (showPartial) partialEl.textContent = t('cart.totalPartial')
-  }
-  if (checkout) {
-    checkout.disabled = lines.length === 0
-    checkout.setAttribute('aria-disabled', lines.length === 0 ? 'true' : 'false')
-    const label = checkout.querySelector('span')
-    if (label) label.textContent = t('cart.checkout')
-  }
-  if (state.checkoutStep === 'delivery') setCheckoutStep('delivery')
-}
+let cartOpener = null
 
 function openCart() {
   const drawer = document.getElementById('cart-drawer')
   if (!drawer) return
-  state.checkoutFromBot = false
-  setCheckoutStep('cart')
+  closeProduct()
+  cartOpener = document.activeElement
+  $('[data-cart-sent]').hidden = true
   drawer.hidden = false
   requestAnimationFrame(() => drawer.classList.add('is-open'))
   document.body.classList.add('cart-open')
-  renderCartDrawer()
+  renderCart()
+  drawer.querySelector('.cart-header [data-cart-close]')?.focus()
 }
 
 function closeCart() {
   const drawer = document.getElementById('cart-drawer')
-  if (!drawer) return
+  if (!drawer?.classList.contains('is-open')) return
   drawer.classList.remove('is-open')
   document.body.classList.remove('cart-open')
   state.checkoutFromBot = false
-  setCheckoutStep('cart')
   window.setTimeout(() => {
     if (!drawer.classList.contains('is-open')) drawer.hidden = true
   }, 280)
+  if (cartOpener?.isConnected) cartOpener.focus({ preventScroll: true })
 }
 
-/** Close symptom bot and open the shared delivery → WhatsApp checkout. */
+/** Close symptom bot and open the shared cart → WhatsApp checkout. */
 function openDeliveryFromBot() {
-  const drawer = document.getElementById('cart-drawer')
-  if (!drawer) return
   state.checkoutFromBot = true
-  drawer.hidden = false
-  document.body.classList.add('cart-open')
-  requestAnimationFrame(() => drawer.classList.add('is-open'))
   symptomBot?.close()
-  enterDeliveryStep()
-}
-
-function applyShopQuery(query, categorySlug = 'all') {
-  const root = document.getElementById('shop')
-  if (!root) return
-  state.query = query || ''
-  state.category = categorySlug || 'all'
-  state.visible = PAGE_SIZE
-  const search = root.querySelector('[data-shop-search]')
-  if (search) search.value = state.query
-  renderCategories(root)
-  renderGrid(root)
-  root.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  openCart()
 }
 
 function setLocateStatus(message, isError = false) {
@@ -536,14 +716,18 @@ async function requestLocation({ silentUnsupported = false, offerHelp = true } =
 function sendOrderOnWhatsApp() {
   if (!canSendWhatsApp()) return
   readDeliveryFields()
-  if (!state.delivery.name) {
-    setLocateStatus(t('cart.needName'), true)
-    document.querySelector('[data-cart-name]')?.focus()
+  const missingName = !state.delivery.name
+  document.getElementById('cart-name-error').hidden = !missingName
+  if (missingName) {
+    $('[data-cart-name]')?.focus()
     return
   }
-  const branchId = orderBranchId()
-  const url = buildWhatsAppUrl(buildOrderMessage(), branchId)
-  window.open(url, '_blank', 'noopener,noreferrer')
+  const { name, address } = state.delivery
+  writeStore(DELIVERY_KEY, { name, address })
+  const ids = cartLines().map(({ product }) => product.id)
+  if (ids.length) writeStore(LAST_ORDER_KEY, ids)
+  window.open(buildWhatsAppUrl(buildOrderMessage(), orderBranchId()), '_blank', 'noopener,noreferrer')
+  $('[data-cart-sent]').hidden = false
 }
 
 function dismissBotNudge() {
@@ -582,102 +766,174 @@ function maybeShowBotNudge() {
     nudge.hidden = false
     requestAnimationFrame(() => nudge.classList.add('is-visible'))
     fab.classList.add('is-nudge')
-  }, 2200)
+  }, 25000)
 }
 
-function wireShop(root) {
-  const search = root.querySelector('[data-shop-search]')
-  let searchTimer = 0
+/* -- Wiring -- */
 
+/** Every product card, cart line and product window shares these actions. */
+function onProductAction(event) {
+  const action = event.target.closest('[data-action]')?.dataset.action
+  const id = event.target.closest('[data-product-id]')?.dataset.productId
+  if (!action || !id) return
+  const qty = state.cart[id] || 0
+  if (action === 'inc') {
+    if (!qty) noteInterest(productById(id), SIGNAL.add)
+    setCartQty(id, qty + 1)
+  }
+  if (action === 'dec') setCartQty(id, qty - 1)
+  if (action === 'remove') setCartQty(id, 0)
+  if (action === 'open') openProduct(id)
+  if (action === 'buy') {
+    if (!qty) setCartQty(id, 1)
+    openCart()
+  }
+  if (action === 'share') {
+    const btn = event.target.closest('[data-action]')
+    navigator.clipboard
+      ?.writeText(productLink(productById(id)))
+      .then(() => {
+        btn.textContent = t('product.copied')
+      })
+      .catch(() => {})
+  }
+}
+
+function wireShop() {
+  document.addEventListener('click', onProductAction)
+
+  // Department / shelf links are real URLs for crawlers; in the app they filter in place.
+  document.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return
+    const link = event.target.closest('[data-listing-category], [data-listing-shelf]')
+    if (!link || !state.catalogReady) return
+    event.preventDefault()
+    openListing({
+      category: link.dataset.listingCategory || 'all',
+      subcategory: link.dataset.listingSub || '',
+      shelf: link.dataset.listingShelf || '',
+    })
+  })
+
+  const search = $('[data-shop-search]')
+  const form = $('[data-search-form]')
+  let searchTimer = 0
   search?.addEventListener('input', () => {
     window.clearTimeout(searchTimer)
-    searchTimer = window.setTimeout(() => {
-      state.query = search.value
-      state.visible = PAGE_SIZE
-      renderGrid(root)
-    }, 180)
+    searchTimer = window.setTimeout(renderSuggestions, 140)
+  })
+  search?.addEventListener('focus', renderSuggestions)
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault()
+    window.clearTimeout(searchTimer)
+    openListing({ query: search.value.trim() })
+  })
+  form?.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') hideSuggestions()
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    const box = $('[data-search-suggest]')
+    if (box.hidden) return
+    const stops = [search, ...box.querySelectorAll('button')]
+    const next = stops.indexOf(document.activeElement) + (event.key === 'ArrowDown' ? 1 : -1)
+    event.preventDefault()
+    stops[(next + stops.length) % stops.length].focus()
+  })
+  document.addEventListener('click', (event) => {
+    const hit = event.target.closest('[data-suggest]')
+    if (hit) {
+      hideSuggestions()
+      openProduct(hit.dataset.suggest)
+    } else if (!event.target.closest('[data-search-form]')) {
+      hideSuggestions()
+    }
   })
 
-  root.querySelector('[data-shop-categories]')?.addEventListener('click', (event) => {
+  $('[data-shop-categories]')?.addEventListener('click', (event) => {
     const btn = event.target.closest('[data-category]')
-    if (!btn) return
-    state.category = btn.dataset.category
+    if (btn) openListing({ category: btn.dataset.category }, { scroll: false })
+  })
+  $('[data-shop-subcategories]')?.addEventListener('click', (event) => {
+    const slug = event.target.closest('[data-subcategory]')?.dataset.subcategory
+    if (!slug) return
+    const { category, subcategory } = state.listing
+    openListing({ category, subcategory: slug === subcategory ? '' : slug }, { scroll: false })
+  })
+  $('[data-shop-clear]')?.addEventListener('click', () => openListing({}, { scroll: false }))
+  $('[data-shop-sort]')?.addEventListener('change', (event) => {
+    state.sort = event.target.value
     state.visible = PAGE_SIZE
-    renderCategories(root)
-    renderGrid(root)
+    renderListing()
   })
-
-  root.querySelector('[data-shop-more]')?.addEventListener('click', () => {
+  $('[data-shop-more]')?.addEventListener('click', () => {
     state.visible += PAGE_SIZE
-    renderGrid(root)
+    renderListing()
+  })
+  $('[data-brand-chips]')?.addEventListener('click', (event) => {
+    const brand = event.target.closest('[data-brand]')?.dataset.brand
+    if (brand) openListing({ query: brand })
+  })
+  $('[data-shelves]')?.addEventListener('click', (event) => {
+    const all = event.target.closest('[data-shelf-all]')?.dataset.shelfAll
+    if (all) return openListing(SHELVES.find((s) => s.id === all).listing)
+    const forget = event.target.closest('[data-shelf-forget]')?.dataset.shelfForget
+    if (forget) {
+      if (forget === 'picked') forgetTaste()
+      else writeStore(LAST_ORDER_KEY, [])
+      renderShelves()
+      renderListing()
+      return
+    }
+    const dir = Number(event.target.closest('[data-shelf-scroll]')?.dataset.shelfScroll)
+    if (!dir) return
+    const track = event.target.closest('.shelf').querySelector('.shelf-track')
+    const rtl = document.documentElement.dir === 'rtl' ? -1 : 1
+    track.scrollBy({ left: dir * rtl * track.clientWidth * 0.85, behavior: 'smooth' })
   })
 
-  root.querySelector('[data-shop-grid]')?.addEventListener('click', (event) => {
-    const card = event.target.closest('[data-product-id]')
-    const action = event.target.closest('[data-action]')?.dataset.action
-    if (!card || !action) return
-    const id = card.dataset.productId
-    const current = state.cart[id] || 0
-    if (action === 'add' || action === 'inc') setCartQty(id, current + 1)
-    if (action === 'dec') setCartQty(id, current - 1)
-    renderGrid(root)
+  const dialog = document.getElementById('product-dialog')
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog || event.target.closest('[data-product-close]')) dialog.close()
   })
+}
 
-  root.querySelector('[data-symptom-open]')?.addEventListener('click', () => {
-    dismissBotNudge()
-    symptomBot?.open()
-  })
+function openBot() {
+  dismissBotNudge()
+  symptomBot?.open()
 }
 
 function wireCart() {
-  document.getElementById('cart-fab')?.addEventListener('click', openCart)
-  document.getElementById('bot-fab')?.addEventListener('click', () => {
-    dismissBotNudge()
-    symptomBot?.open()
-  })
-  document.querySelector('[data-bot-nudge-dismiss]')?.addEventListener('click', (event) => {
-    event.stopPropagation()
-    dismissBotNudge()
-  })
+  document.getElementById('bot-fab')?.addEventListener('click', openBot)
   document.getElementById('bot-nudge')?.addEventListener('click', (event) => {
-    if (event.target.closest('[data-bot-nudge-dismiss]')) return
-    dismissBotNudge()
-    symptomBot?.open()
+    if (event.target.closest('[data-bot-nudge-dismiss]')) dismissBotNudge()
+    else openBot()
   })
-
-  document.querySelectorAll('[data-cart-open]').forEach((el) =>
-    el.addEventListener('click', (e) => {
-      e.preventDefault()
-      openCart()
-    }),
-  )
+  document.querySelectorAll('[data-cart-open]').forEach((el) => el.addEventListener('click', openCart))
   document.querySelectorAll('[data-cart-close]').forEach((el) =>
     el.addEventListener('click', closeCart),
   )
-
-  document.querySelector('[data-cart-body]')?.addEventListener('click', (event) => {
-    const line = event.target.closest('[data-product-id]')
-    const action = event.target.closest('[data-action]')?.dataset.action
-    if (!line || !action) return
-    const id = line.dataset.productId
-    const current = state.cart[id] || 0
-    if (action === 'inc') setCartQty(id, current + 1)
-    if (action === 'dec') setCartQty(id, current - 1)
+  $('[data-cart-body]')?.addEventListener('click', (event) => {
+    if (!event.target.closest('[data-cart-browse]')) return
+    closeCart()
+    document.getElementById('shelf-trending')?.scrollIntoView({ behavior: 'smooth' })
   })
-
-  document.querySelector('[data-cart-checkout]')?.addEventListener('click', () => {
-    if (!cartCount()) return
-    enterDeliveryStep()
+  $('[data-cart-clear]')?.addEventListener('click', () => {
+    const ids = Object.keys(state.cart)
+    state.cart = {}
+    writeStore(CART_KEY, state.cart)
+    ids.forEach(syncProduct)
+    renderStorefront()
+    renderCart()
+    closeCart()
   })
+  $('[data-cart-locate]')?.addEventListener('click', () => requestLocation())
 
-  document.querySelector('[data-cart-back]')?.addEventListener('click', () => {
-    setCheckoutStep('cart')
-    renderCartDrawer()
+  const form = $('[data-cart-form]')
+  $('[data-cart-name]').value = state.delivery.name
+  $('[data-cart-address]').value = state.delivery.address
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault()
+    sendOrderOnWhatsApp()
   })
-
-  document.querySelector('[data-cart-locate]')?.addEventListener('click', () => requestLocation())
-
-  document.querySelector('[data-cart-whatsapp]')?.addEventListener('click', sendOrderOnWhatsApp)
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !symptomBot?.isOpen?.() && !isLocationHelpOpen()) closeCart()
@@ -685,54 +941,51 @@ function wireCart() {
 }
 
 function refreshShopUi() {
-  const root = document.getElementById('shop')
-  if (!root) return
-  renderCategories(root)
-  renderGrid(root)
-  renderCartChrome()
-  setCheckoutStep(state.checkoutStep)
-  renderCartDrawer()
+  renderStorefront()
+  renderListing()
+  renderRequests()
+  renderCart()
   symptomBot?.refresh()
-  // Refresh delivery footer static labels
-  document.querySelectorAll('[data-cart-footer-delivery] [data-i18n]').forEach((el) => {
-    const key = el.getAttribute('data-i18n')
-    if (key) el.textContent = t(key)
-  })
-  document.querySelectorAll('[data-cart-footer-delivery] [data-i18n-placeholder]').forEach((el) => {
-    const key = el.getAttribute('data-i18n-placeholder')
-    if (key) el.setAttribute('placeholder', t(key))
-  })
-  document.querySelectorAll('#float-dock [data-i18n]').forEach((el) => {
-    const key = el.getAttribute('data-i18n')
-    if (key) el.textContent = t(key)
-  })
-  document.querySelectorAll('#float-dock [data-i18n-aria]').forEach((el) => {
-    const key = el.getAttribute('data-i18n-aria')
-    if (key) el.setAttribute('aria-label', t(key))
-  })
   if (state.delivery.lat != null) refreshLocateStatus()
 }
 
+/** Links from landing pages, search engines and AI assistants: ?add= ?p= ?q= ?cat= */
+function applyDeepLink() {
+  const params = new URLSearchParams(window.location.search)
+  const find = (slug) => slug && state.products.find((p) => p.slug === slug)
+  const add = find(params.get('add'))
+  const view = find(params.get('p'))
+  if (add) {
+    setCartQty(add.id, (state.cart[add.id] || 0) + 1)
+    openCart()
+  } else if (view) {
+    openProduct(view.id)
+  } else if (params.get('q')) {
+    openListing({ query: params.get('q').trim() })
+  } else if (state.categories.some((c) => c.slug === params.get('cat'))) {
+    openListing({ category: params.get('cat') })
+  } else {
+    return
+  }
+  // Drop the parameters so a refresh does not add the item twice.
+  window.history.replaceState(null, '', window.location.pathname + window.location.hash)
+}
+
 export async function initShop() {
-  const root = document.getElementById('shop')
-  if (!root) return
+  if (!document.getElementById('shop')) return
 
   symptomBot = initSymptomBot({
     getProducts: () => state.products,
     formatPrice,
-    onAddToCart: (id) => {
-      setCartQty(id, (state.cart[id] || 0) + 1)
-      renderGrid(root)
-    },
-    onShowInShop: applyShopQuery,
+    onAddToCart: (id) => setCartQty(id, (state.cart[id] || 0) + 1),
+    onShowInShop: (query, category) => openListing({ query: query || '', category: category || 'all' }),
     getCartQty: (id) => state.cart[id] || 0,
     onContinueWhatsApp: openDeliveryFromBot,
   })
 
-  wireShop(root)
+  wireShop()
   wireCart()
-  renderCartChrome()
-  renderGrid(root)
+  refreshShopUi()
   maybeShowBotNudge()
   onLangChange(refreshShopUi)
 
@@ -740,17 +993,13 @@ export async function initShop() {
     const res = await fetch('/data/products.json')
     if (!res.ok) throw new Error(`Failed to load catalog (${res.status})`)
     const data = await res.json()
-    state.products = Array.isArray(data.products) ? data.products : []
+    state.products = featuredOrder(Array.isArray(data.products) ? data.products : [])
     state.categories = Array.isArray(data.categories) ? data.categories : []
     state.catalogReady = true
-    renderCategories(root)
-    renderGrid(root)
-    renderCartChrome()
+    refreshShopUi()
+    applyDeepLink()
   } catch (err) {
     console.error(err)
-    const grid = root.querySelector('[data-shop-grid]')
-    if (grid) {
-      grid.innerHTML = `<p class="shop-status">${escapeHtml(t('shop.error'))}</p>`
-    }
+    $('[data-shop-grid]').innerHTML = `<p class="shop-status">${escapeHtml(t('shop.error'))}</p>`
   }
 }
