@@ -14,6 +14,8 @@ const FRAGRANCE = [
   'sofico-topical-palm',
 ]
 
+const isWinter = (month) => month >= 11 || month <= 2
+
 export const SEASONS = [
   {
     id: 'ramadan',
@@ -99,9 +101,9 @@ export const SEASONS = [
     title: { en: 'Happy New Year', ar: 'سنة جديدة سعيدة', fr: 'Bonne année' },
     showYear: true,
     lead: {
-      en: 'Small gifts, party-ready skin and cosy winter care.',
-      ar: 'هدايا صغيرة، وبشرة جاهزة للحفلات، وعناية دافية للشتا.',
-      fr: 'Petits cadeaux, peau prête pour la fête et soins douillets pour l’hiver.',
+      en: 'Small gifts, party-ready skin and vitamins for the winter.',
+      ar: 'هدايا صغيرة، وبشرة جاهزة للحفلات، وفيتامينات للشتا.',
+      fr: 'Petits cadeaux, peau prête pour la fête et vitamines pour l’hiver.',
     },
     shelf: { en: 'New Year gifts', ar: 'هدايا السنة الجديدة', fr: 'Cadeaux du Nouvel An' },
     items: [
@@ -209,16 +211,18 @@ export const SEASONS = [
   },
   {
     id: 'winter',
-    active: ({ month }) => month === 11 || month <= 2,
+    active: ({ month }) => isWinter(month),
     title: { en: 'Stay well this winter', ar: 'خليك بخير في الشتا', fr: 'En forme cet hiver' },
     lead: {
-      en: 'Vitamin C, warm comfort and care for dry skin.',
-      ar: 'فيتامين سي، ودفا، وعناية بالبشرة الناشفة.',
-      fr: 'Vitamine C, chaleur et soins pour les peaux sèches.',
+      en: 'Vitamin C, zinc, omega-3 and multivitamins, plus care for dry skin.',
+      ar: 'فيتامين سي وزنك وأوميجا ٣ وملتي فيتامين، وعناية بالبشرة الناشفة.',
+      fr: 'Vitamine C, zinc, oméga-3 et multivitamines, et des soins pour les peaux sèches.',
     },
     shelf: { en: 'Winter essentials', ar: 'أساسيات الشتا', fr: 'Essentiels de l’hiver' },
     items: [
       'c-zinc-vitamin-c',
+      'centrum-multivitamin',
+      'now-1000mg-omega-3',
       'planet-health-eco-friendly-red-2l-hot-water-bag',
       'vaseline-intensive-care-essential-healing',
       'sekem-winter-herbs',
@@ -229,6 +233,7 @@ export const SEASONS = [
       'la-roche-posay-cicaplast',
       'medel-flexo-waterproof',
     ],
+    page: 'winter-essentials-egypt',
   },
 ]
 
@@ -243,6 +248,30 @@ function calendarParts(date, locale) {
   const parts = Object.fromEntries(format.formatToParts(date).map((p) => [p.type, p.value]))
   return { month: Number(parts.month), day: Number(parts.day), calendar: format.resolvedOptions().calendar }
 }
+
+/**
+ * Everyday vitamins shown under the banner all winter, whatever the season above them.
+ * Leaves out iron and high-dose vitamin D, which need a pharmacist's advice first.
+ */
+export const WINTER_VITAMINS = [
+  'limitless-naturals-c-zinc',
+  'centrum-multivitamin',
+  'c-zinc-vitamin-c',
+  'limitless-naturals-2000mg-fish-oil',
+  'limitless-naturals-kids-multivitamin-mineral-healthy',
+  'immulant-175mg',
+  'magnesium-plus-400mg',
+  'c-retard-500mg-vitamin-c',
+  'now-1000mg-omega-3',
+  'infinity-biovita',
+  'sanso-900mg-vitamin-c',
+  'octatron-multivitamin',
+  'sanso-omega-3-multivitamin',
+  'wellwoman-original',
+]
+
+/** November to February in Cairo. */
+export const winterNow = (date = new Date()) => isWinter(calendarParts(date, 'en-u-nu-latn').month)
 
 /** The year being celebrated: next year in December, this year from 1 January. */
 export function nearestNewYear(date = new Date()) {

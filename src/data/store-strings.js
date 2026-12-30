@@ -46,6 +46,8 @@ export const STORE_STRINGS = {
   'shelf.offers': { en: 'Bundles and extras', ar: 'عروض وباكدجات' },
   'shelf.sun': { en: 'Sun protection', ar: 'حماية من الشمس' },
   'shelf.under100': { en: 'Skincare under EGP 100', ar: 'عناية بالبشرة بأقل من ١٠٠ جنيه' },
+  'shelf.winterVitamins': { en: 'Winter vitamins', ar: 'فيتامينات الشتا' },
+  'store.tileVitaminsSub': { en: 'Vitamin C, zinc, omega-3', ar: 'فيتامين سي، زنك، أوميجا ٣' },
   'shelf.vitamins': { en: 'Vitamins and supplements', ar: 'فيتامينات ومكملات' },
   'shelf.hair': { en: 'Hair care', ar: 'العناية بالشعر' },
   'shelf.baby': { en: 'Baby care', ar: 'العناية بالطفل' },

@@ -29,6 +29,8 @@ export const FR_STRINGS = {
   'shelf.offers': 'Lots et extras',
   'shelf.sun': 'Protection solaire',
   'shelf.under100': 'Soins de la peau à moins de 100 EGP',
+  'shelf.winterVitamins': 'Vitamines d’hiver',
+  'store.tileVitaminsSub': 'Vitamine C, zinc, oméga-3',
   'shelf.vitamins': 'Vitamines et compléments',
   'shelf.hair': 'Soins des cheveux',
   'shelf.baby': 'Soins de bébé',

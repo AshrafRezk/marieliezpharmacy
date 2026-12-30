@@ -327,6 +327,10 @@ html[data-theme="light"] :is(.dept-nav a.is-hot, .suggest-all, .shelf-head .text
   font-size: 0.88rem;
 }
 
+.hero-tile[hidden] {
+  display: none;
+}
+
 .hero-tile-sun {
   background: #ffd873;
   color: #3d2a00;

@@ -18,7 +18,7 @@ import {
   pickBySlug,
   sizedImage,
 } from './data/storefront.js'
-import { nearestNewYear, SEASONS, seasonFor, seasonItems } from './data/seasons.js'
+import { nearestNewYear, SEASONS, seasonFor, seasonItems, WINTER_VITAMINS, winterNow } from './data/seasons.js'
 import { categoryLabel, getLang, onLangChange, t } from './i18n.js'
 import {
   getGeolocationPermissionState,
@@ -98,12 +98,17 @@ const season = (() => {
   return SEASONS.find((s) => s.id === asked) || seasonFor()
 })()
 
-const shelves = season
-  ? [
-      { id: 'season', pick: (all) => seasonItems(season, all), listing: { shelf: 'season' } },
-      ...SHELVES,
-    ]
-  : SHELVES
+/** Rows right under the banner: the season's, then vitamins for as long as it is winter. */
+const leadShelves = [
+  season && { id: 'season', pick: (all) => seasonItems(season, all), listing: { shelf: 'season' } },
+  (season?.id === 'winter' || winterNow()) && {
+    id: 'winterVitamins',
+    pick: (all) => seasonItems({ items: WINTER_VITAMINS }, all),
+    listing: { category: 'vitamins-supplements' },
+  },
+].filter(Boolean)
+const winter = leadShelves.some((s) => s.id === 'winterVitamins')
+const shelves = [...leadShelves, ...SHELVES]
 
 const shelfTitle = (id) => (id === 'season' ? season.shelf[getLang()] : t(`shelf.${id}`))
 
@@ -348,6 +353,8 @@ function renderSeason() {
 
 function renderStorefront() {
   renderSeason()
+  $('[data-tile-sun]').hidden = winter
+  $('[data-tile-vitamins]').hidden = !winter
   if (!state.catalogReady) return
 
   $('[data-hero-products]').innerHTML = shelves[0]
@@ -398,7 +405,8 @@ function renderShelves() {
   if (!state.catalogReady) return
   const again = readStore(LAST_ORDER_KEY, []).map?.(productById).filter(Boolean) || []
   const toRow = (s) => ({ id: s.id, items: s.pick(state.products), more: true })
-  const rows = SHELVES.map(toRow)
+  // The winter row replaces the general vitamins one.
+  const rows = SHELVES.filter((s) => !(winter && s.id === 'vitamins')).map(toRow)
   const picked = pickForShopper(
     state.products,
     new Set([...Object.keys(state.cart), ...again.map((p) => p.id)]),
@@ -406,8 +414,8 @@ function renderShelves() {
   if (picked.length >= 4) rows.unshift({ id: 'picked', items: picked, more: false })
   if (again.length) rows.unshift({ id: 'again', items: again, more: false })
 
-  // The season's row sits right under the banner; everything else follows the departments.
-  $('[data-shelf-lead]').innerHTML = season ? shelfHtml(toRow(shelves[0])) : ''
+  // These sit right under the banner; everything else follows the departments.
+  $('[data-shelf-lead]').innerHTML = leadShelves.map(toRow).map(shelfHtml).join('')
   $('[data-shelves]').innerHTML = rows.map(shelfHtml).join('')
 }
 
