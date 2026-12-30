@@ -1054,6 +1054,22 @@ html[data-theme="light"] .request-cta {
   width: 100%;
 }
 
+.cart-footer [hidden] {
+  display: none;
+}
+
+.cart-send-with {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 0.6rem;
+}
+
+.cart-send-with p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 600;
+}
+
 .cart-footer .price-disclaimer {
   margin: 0;
 }

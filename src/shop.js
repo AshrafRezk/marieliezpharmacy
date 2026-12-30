@@ -765,7 +765,31 @@ async function requestLocation({ silentUnsupported = false, offerHelp = true } =
   )
 }
 
-function sendOrderOnWhatsApp() {
+/** iPads introduce themselves as Macs, but only they have a touch screen. */
+const onComputer =
+  !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) &&
+  !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+
+/**
+ * wa.me opens the app on phones. On computers it stops at a page that asks "app or web?",
+ * and we can't tell which one the shopper has set up, so the cart asks with two buttons.
+ * @param {'app' | 'web' | undefined} via
+ */
+function openWhatsApp(message, branchId, via) {
+  const link = document.createElement('a')
+  link.href = buildWhatsAppUrl(message, branchId)
+  if (via) {
+    const query = `send?phone=${new URL(link.href).pathname.slice(1)}&text=${encodeURIComponent(message)}`
+    link.href = via === 'app' ? `whatsapp://${query}` : `https://web.whatsapp.com/${query}`
+  }
+  if (via !== 'app') link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  document.body.append(link)
+  link.click()
+  link.remove()
+}
+
+function sendOrderOnWhatsApp(via) {
   if (!canSendWhatsApp()) return
   readDeliveryFields()
   const missingName = !state.delivery.name
@@ -778,14 +802,8 @@ function sendOrderOnWhatsApp() {
   writeStore(DELIVERY_KEY, { name, address, payment })
   const ids = cartLines().map(({ product }) => product.id)
   if (ids.length) writeStore(LAST_ORDER_KEY, ids)
-  // A real link, so public/whatsapp.js can send computers straight to WhatsApp Web.
-  const link = document.createElement('a')
-  link.href = buildWhatsAppUrl(buildOrderMessage(), orderBranchId())
-  link.target = '_blank'
-  link.rel = 'noopener noreferrer'
-  document.body.append(link)
-  link.click()
-  link.remove()
+  openWhatsApp(buildOrderMessage(), orderBranchId(), via)
+  $('[data-cart-sent-text]').textContent = t(onComputer ? 'cart.sentComputer' : 'cart.sent')
   $('[data-cart-sent]').hidden = false
 }
 
@@ -988,13 +1006,17 @@ function wireCart() {
   })
   $('[data-cart-locate]')?.addEventListener('click', () => requestLocation())
 
+  $('[data-cart-whatsapp]').hidden = onComputer
+  $('[data-cart-send-with]').hidden = !onComputer
+  if (onComputer) $('[data-cart-sent-text]').dataset.i18n = 'cart.sentComputer'
+
   const form = $('[data-cart-form]')
   $('[data-cart-name]').value = state.delivery.name
   $('[data-cart-address]').value = state.delivery.address
   $(`[name="payment"][value="${state.delivery.payment}"]`).checked = true
   form?.addEventListener('submit', (event) => {
     event.preventDefault()
-    sendOrderOnWhatsApp()
+    sendOrderOnWhatsApp(event.submitter?.dataset.via)
   })
 
   document.addEventListener('keydown', (event) => {

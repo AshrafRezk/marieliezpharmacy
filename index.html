@@ -1325,9 +1325,14 @@
           <button type="submit" form="cart-form" class="btn btn-filled" data-cart-whatsapp>
             <span data-i18n="cart.sendWhatsApp">Send on WhatsApp</span>
           </button>
+          <div class="cart-send-with" data-cart-send-with role="group" aria-labelledby="cart-send-with" hidden>
+            <p id="cart-send-with" data-i18n="cart.sendWith">Send your order with</p>
+            <button type="submit" form="cart-form" class="btn btn-filled" data-via="app" data-i18n="cart.viaApp">WhatsApp app</button>
+            <button type="submit" form="cart-form" class="btn btn-filled" data-via="web" data-i18n="cart.viaWeb">WhatsApp Web</button>
+          </div>
           <p class="cart-hint" data-i18n="cart.payNote">No payment here. We confirm price and delivery on WhatsApp.</p>
           <div class="cart-sent" data-cart-sent role="status" hidden>
-            <span data-i18n="cart.sent">WhatsApp is open. Press send there to place your order.</span>
+            <span data-i18n="cart.sent" data-cart-sent-text>WhatsApp is open. Press send there to place your order.</span>
             <button type="button" class="text-btn" data-cart-clear data-i18n="cart.clear">Empty cart</button>
           </div>
         </footer>
@@ -1406,7 +1411,6 @@
       </div>
     </div>
 
-    <script src="/whatsapp.js" defer></script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

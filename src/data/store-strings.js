@@ -109,6 +109,13 @@ export const STORE_STRINGS = {
     en: 'WhatsApp is open. Press send there to place your order.',
     ar: 'واتساب اتفتح. اضغط إرسال هناك عشان تأكد الطلب.',
   },
+  'cart.sendWith': { en: 'Send your order with', ar: 'ابعت الطلب من' },
+  'cart.viaApp': { en: 'WhatsApp app', ar: 'برنامج واتساب' },
+  'cart.viaWeb': { en: 'WhatsApp Web', ar: 'واتساب ويب' },
+  'cart.sentComputer': {
+    en: 'Press send in WhatsApp to place your order. If it didn’t open or asked you to log in, use the other button.',
+    ar: 'اضغط إرسال في واتساب عشان تأكد الطلب. لو ما فتحش أو طلب تسجيل دخول، جرّب الزرار التاني.',
+  },
   'cart.clear': { en: 'Empty cart', ar: 'فضّي السلة' },
   'cart.payNote': {
     en: 'Nothing is charged here. We confirm price and delivery on WhatsApp first.',

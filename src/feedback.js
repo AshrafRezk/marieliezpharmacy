@@ -289,7 +289,7 @@ function classifyTarget(el) {
   if (!el) return 'tap'
   if (
     el.matches(
-      '[data-cart-whatsapp], .btn-filled, a[href^="https://wa.me"], a[href^="tel:"]',
+      '[data-cart-whatsapp], [data-via], .btn-filled, a[href^="https://wa.me"], a[href^="tel:"]',
     )
   ) {
     return 'confirm'
