@@ -1,0 +1,51 @@
+# Monthly: ask Talabat for the official product export, compare it with the website,
+# and open a pull request with a summary. Merging that pull request is the approval.
+name: Monthly catalog update
+
+on:
+  schedule:
+    - cron: '17 6 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: catalog-update
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Get the export from Talabat
+        env:
+          TALABAT_TOKEN: ${{ secrets.TALABAT_TOKEN }}
+          TALABAT_VENDOR_ID: ${{ secrets.TALABAT_VENDOR_ID }}
+          CATALOG_KEY: ${{ secrets.CATALOG_KEY }}
+        run: node scripts/fetch-talabat-export.mjs "$RUNNER_TEMP/export.csv"
+      - name: Compare it with the website
+        run: node scripts/catalog-update.mjs compare "$RUNNER_TEMP/export.csv" --apply --summary "$RUNNER_TEMP/summary.md"
+      - name: Check the website still builds
+        run: npm run build
+      - name: Ask for approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          git add public/data/products.json data/hidden-products.json
+          if git diff --cached --quiet; then echo "Nothing changed this month."; exit 0; fi
+          branch="catalog-update-$(date -u +%Y-%m-%d)-$GITHUB_RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "Update prices and products from Talabat"
+          git push origin "$branch"
+          head -c 60000 "$RUNNER_TEMP/summary.md" > "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head "$branch" --title "Monthly price and product update" --body-file "$RUNNER_TEMP/body.md"
