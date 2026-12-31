@@ -27,7 +27,9 @@ import {
   openLocationHelpModal,
   offerLocationRetry,
 } from './location-permission.js'
-import { searchProducts } from './search.js'
+import { NEEDS } from './data/drug-knowledge.js'
+import { initDeck } from './deck.js'
+import { alternativesFor, smartSearch } from './smart-search.js'
 import { initSymptomBot } from './symptom-bot.js'
 import { SIGNAL, forgetTaste, noteInterest, pickForShopper } from './taste.js'
 
@@ -36,7 +38,22 @@ const DELIVERY_KEY = 'marieliez-delivery-v1'
 const LAST_ORDER_KEY = 'marieliez-last-order-v1'
 const BOT_NUDGE_KEY = 'marieliez-bot-nudge-session'
 const PAGE_SIZE = 24
-const SUGGESTIONS = 6
+
+/** Shortcuts under the banner: NEEDS ids, each with a line icon (24 × 24). */
+const NEED_SHORTCUTS = {
+  coldflu: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
+  headache: '<path d="M8 21v-3H6.5a1.5 1.5 0 0 1-1.5-1.5V14l-1.5-1L5 10a7 7 0 1 1 11 6v5"/><path d="m13 6-2.5 3.5h3L11 13"/>',
+  cough: '<path d="M7 9h10v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2zM9 9V6h6v3M8.5 3h7v3h-7zM10 15h4M12 13v4"/>',
+  heartburn: '<path d="M12 21c-4 0-6.5-2.6-6.5-6 0-4.5 4.5-6 4-11 3.5 1.5 5 4.5 4.8 7 1-.5 1.5-1.3 1.7-2.3 1.6 1.6 2.5 3.8 2.5 6.3 0 3.4-2.5 6-6.5 6Z"/>',
+  dryskin: '<path d="M12 3s6.5 6.8 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 9.8 12 3 12 3Z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
+  sunscreen: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>',
+  acne: '<circle cx="12" cy="12" r="8.5"/><path d="M9 10h.01M15 10h.01M9 15.5c2 1.4 4 1.4 6 0M17 14h.01M7 13.5h.01"/>',
+  hairloss: '<path d="M4 6h16v4H4zM6 10v9M9 10v9M12 10v9M15 10v9M18 10v9"/>',
+  diapers: '<path d="M3 6h18v4c-4 0-6.5 3-6.5 8h-5c0-5-2.5-8-6.5-8z"/><path d="M6.5 8h.01M17.5 8h.01"/>',
+}
+
+/** Searches worth trying, one way of typing per line. */
+const TRY_SEARCHES = ['soda3', '7omoda', 'واقي شمس', 'nurofen', 'mal de gorge', 'ka7a nashfa']
 
 const escapeHtml = (value) =>
   String(value)
@@ -117,6 +134,7 @@ let symptomBot = null
 
 const $ = (selector) => document.querySelector(selector)
 const productById = (id) => state.products.find((p) => p.id === id)
+const needLabel = (id) => NEEDS[id].label[{ en: 0, ar: 1, fr: 2 }[getLang()] ?? 0]
 
 function cartLines() {
   return Object.entries(state.cart)
@@ -171,11 +189,17 @@ function featuredOrder(products) {
   return out.concat(products.filter((p) => !placed.has(p)))
 }
 
+/** What the search box is showing, in groups. Only for searches in their natural order. */
+function searchResult() {
+  const { category, query } = state.listing
+  return query ? smartSearch(state.products, query, { category }) : null
+}
+
 function listedProducts() {
   const { category, subcategory, query, maxPrice, shelf } = state.listing
   let list = shelf
     ? shelves.find((s) => s.id === shelf).pick(state.products)
-    : searchProducts(state.products, query, { category })
+    : smartSearch(state.products, query, { category }).products
   if (subcategory) list = list.filter((p) => p.subcategorySlug === subcategory)
   if (maxPrice) list = list.filter((p) => p.price <= maxPrice && !isPharmacistOnly(p))
   if (state.sort === 'featured' && !query && !shelf) {
@@ -207,8 +231,8 @@ function openListing(patch = {}, { scroll = true } = {}) {
   if (input) input.value = state.listing.query
   hideSuggestions()
   if (state.listing.query) {
-    searchProducts(state.products, state.listing.query)
-      .slice(0, 3)
+    smartSearch(state.products, state.listing.query)
+      .products.slice(0, 3)
       .forEach((p) => noteInterest(p, SIGNAL.search))
   }
   renderListing()
@@ -257,6 +281,19 @@ function productCard(product) {
     </article>`
 }
 
+/** Compact card for the banner: picture, name, price and the same add button. */
+function deckItem(product) {
+  return `
+    <div class="deck-item" data-product-id="${escapeHtml(product.id)}">
+      <button type="button" class="deck-item-open" data-action="open" aria-label="${escapeHtml(t('product.view', { title: product.title }))}">
+        <img src="${escapeHtml(sizedImage(product.image, 300))}" alt="" width="300" height="300" />
+        <span>${escapeHtml(product.title)}</span>
+      </button>
+      <strong>${escapeHtml(formatPrice(product.price))}</strong>
+      <div data-qty>${qtyControl(product)}</div>
+    </div>`
+}
+
 /** Refresh the add / quantity control wherever this product is on screen. */
 function syncProduct(id) {
   const product = productById(id)
@@ -280,6 +317,63 @@ function setCartQty(productId, qty) {
   writeStore(CART_KEY, state.cart)
   syncProduct(productId)
   renderCart()
+}
+
+/* -- Search results: what we understood, then groups -- */
+
+function askLink(query) {
+  const href = buildWhatsAppUrl(t('search.askMessage', { q: query }))
+  return `<a class="btn btn-tonal btn-sm" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('search.ask'))}</a>`
+}
+
+const urgentHtml = () => `
+  <div class="search-urgent" role="alert">
+    <strong>${escapeHtml(t('search.urgent'))}</strong>
+    <p>${escapeHtml(t('search.urgentText'))}</p>
+    <a class="btn btn-filled" href="tel:123">${escapeHtml(t('search.urgentCall'))}</a>
+  </div>`
+
+function insightHtml(result, query) {
+  if (result.emergency) return urgentHtml()
+  const lines = []
+  const same = result.groups.some((g) => g.id === 'same')
+  if (result.needs.length) {
+    const need = result.needs.slice(0, 3).map(needLabel).join(t('search.and'))
+    lines.push(`<p>${escapeHtml(t('search.read', { q: query, need }))}</p>`)
+  }
+  if (result.ask) {
+    lines.push(
+      `<p><strong>${escapeHtml(t('search.missing', { name: result.ask }))}</strong> ${escapeHtml(t(same ? 'search.missingSame' : 'search.missingAsk'))}</p>`,
+    )
+  }
+  result.notes.forEach((note) => lines.push(`<p>${escapeHtml(t(`search.note.${note}`))}</p>`))
+  const medical = result.ask || result.notes.length || !result.products.length
+  return lines.length || medical ? `<div>${lines.join('')}</div>${medical ? askLink(query) : ''}` : ''
+}
+
+function groupTitle({ id, label, need }) {
+  if (id === 'direct') return label ? t('search.direct', { name: label }) : t('search.best')
+  return t(`search.${id}`, { name: label, need: need ? needLabel(need) : '' })
+}
+
+const groupNote = ({ id }) => (id === 'combo' || id === 'similar' ? t(`search.${id}Note`) : '')
+
+/** Cards under their group headings, up to `limit` products in all. */
+function groupedCards(groups, limit) {
+  let left = limit
+  return groups
+    .map((group) => {
+      const items = group.products.slice(0, Math.max(0, left))
+      left -= items.length
+      if (!items.length) return ''
+      const note = groupNote(group)
+      const heading =
+        groups.length > 1
+          ? `<h3 class="shop-group">${escapeHtml(groupTitle(group))}${note ? ` <small>${escapeHtml(note)}</small>` : ''}</h3>`
+          : ''
+      return heading + items.map(productCard).join('')
+    })
+    .join('')
 }
 
 /* -- Rendering -- */
@@ -323,9 +417,14 @@ function renderListing() {
   }
   const all = listedProducts()
   const slice = all.slice(0, state.visible)
-  grid.innerHTML = slice.length
-    ? slice.map(productCard).join('')
-    : `<p class="shop-status">${escapeHtml(t('shop.empty'))}</p>`
+  const found = searchResult()
+  const insight = $('[data-search-insight]')
+  insight.innerHTML = found ? insightHtml(found, query) : ''
+  insight.hidden = !insight.innerHTML
+  insight.classList.toggle('is-urgent', Boolean(found?.emergency))
+  if (found?.groups.length && state.sort === 'featured') grid.innerHTML = groupedCards(found.groups, state.visible)
+  else if (slice.length) grid.innerHTML = slice.map(productCard).join('')
+  else grid.innerHTML = found && !insight.hidden ? '' : `<p class="shop-status">${escapeHtml(t('shop.empty'))}</p>`
   meta.textContent = productCountLabel(all.length)
   more.hidden = slice.length >= all.length
 }
@@ -351,17 +450,44 @@ function renderSeason() {
   nav.textContent = season.shelf[lang]
 }
 
+function renderShortcuts() {
+  const ids = Object.keys(NEED_SHORTCUTS).filter((id) => id !== (winter ? 'sunscreen' : 'dryskin'))
+  $('[data-needs]').innerHTML = ids
+    .map(
+      (id) => `
+      <button type="button" class="need-card" data-need="${id}">
+        <span aria-hidden="true"><svg viewBox="0 0 24 24">${NEED_SHORTCUTS[id]}</svg></span>
+        ${escapeHtml(needLabel(id))}
+      </button>`,
+    )
+    .join('')
+  $('[data-deck-tries]').innerHTML = TRY_SEARCHES.map(
+    (q) => `<button type="button" data-try="${escapeHtml(q)}" dir="auto">${escapeHtml(q)}</button>`,
+  ).join('')
+}
+
 function renderStorefront() {
   renderSeason()
+  renderShortcuts()
   $('[data-tile-sun]').hidden = winter
   $('[data-tile-vitamins]').hidden = !winter
   if (!state.catalogReady) return
 
-  $('[data-hero-products]').innerHTML = shelves[0]
-    .pick(state.products)
-    .slice(0, 3)
-    .map((p) => `<img src="${escapeHtml(sizedImage(p.image, 400))}" alt="" width="400" height="400" />`)
-    .join('')
+  $('[data-hero-products]').innerHTML = shelves[0].pick(state.products).slice(0, 3).map(deckItem).join('')
+
+  // The season's own shelf is already on the first card, so its products are not repeated.
+  const used = new Set(shelves[0].pick(state.products).slice(0, 3))
+  document.querySelectorAll('[data-deck-products]').forEach((slot) => {
+    const shelf = shelves.find((s) => s.id === slot.dataset.deckProducts)
+    if (!shelf || slot.closest('[hidden]')) return
+    const all = shelf.pick(state.products)
+    const items = all.filter((p) => !used.has(p)).slice(0, 2)
+    items.forEach((p) => used.add(p))
+    slot.innerHTML = items.map(deckItem).join('')
+    const from = slot.closest('.deck-card').querySelector('[data-deck-from]')
+    const prices = all.map((p) => Number(p.price)).filter((n) => n > 0)
+    from.textContent = prices.length ? t('deck.from', { price: formatPrice(Math.min(...prices)) }) : ''
+  })
 
   $('[data-departments]').innerHTML = DEPARTMENTS.map((slug) => {
     const category = state.categories.find((c) => c.slug === slug)
@@ -509,13 +635,15 @@ function openProduct(id) {
   const product = productById(id)
   if (!dialog || !product) return
   noteInterest(product, SIGNAL.open)
+  const same = alternativesFor(state.products, product)
   const similar = state.products
     .filter(
       (p) =>
         p.id !== id &&
         p.image &&
         p.subcategorySlug === product.subcategorySlug &&
-        !isPharmacistOnly(p),
+        !isPharmacistOnly(p) &&
+        !same.products.includes(p),
     )
     .sort(
       (a, b) =>
@@ -549,6 +677,13 @@ function openProduct(id) {
         </div>
       </div>
       ${
+        same.products.length
+          ? `<h3>${escapeHtml(t('product.same'))}</h3>
+            <p class="product-same-note">${escapeHtml(t('product.sameNote', { name: same.label }))}</p>
+            <div class="shelf-track">${same.products.slice(0, 10).map(productCard).join('')}</div>`
+          : ''
+      }
+      ${
         similar.length
           ? `<h3>${escapeHtml(t('product.similar'))}</h3><div class="shelf-track">${similar.map(productCard).join('')}</div>`
           : ''
@@ -569,26 +704,49 @@ function hideSuggestions() {
   if (box) box.hidden = true
 }
 
+const suggestItem = (p) => `
+  <button type="button" class="suggest-item" data-suggest="${escapeHtml(p.id)}">
+    ${productImage(p, 100)}
+    <span>${escapeHtml(p.title)}</span>
+    <strong>${escapeHtml(formatPrice(p.price))}</strong>
+  </button>`
+
 function renderSuggestions() {
   const box = $('[data-search-suggest]')
   const query = $('[data-shop-search]').value.trim()
-  if (!box || query.length < 2 || !state.catalogReady) return hideSuggestions()
-  const results = searchProducts(state.products, query)
-  box.innerHTML = results.length
-    ? results
-        .slice(0, SUGGESTIONS)
-        .map(
-          (p) => `
-        <button type="button" class="suggest-item" data-suggest="${escapeHtml(p.id)}">
-          ${productImage(p, 100)}
-          <span>${escapeHtml(p.title)}</span>
-          <strong>${escapeHtml(formatPrice(p.price))}</strong>
-        </button>`,
-        )
-        .join('') +
-      `<button type="submit" class="suggest-all">${escapeHtml(t('store.seeResults', { n: results.length }))}</button>`
-    : `<p class="shop-status">${escapeHtml(t('shop.empty'))}</p>`
+  if (!box || !state.catalogReady) return hideSuggestions()
   box.hidden = false
+
+  if (query.length < 2) {
+    box.innerHTML = `
+      <p class="suggest-group">${escapeHtml(t('search.try'))}</p>
+      <div class="suggest-tries">${Object.keys(NEED_SHORTCUTS)
+        .map((id) => `<button type="button" data-need="${id}">${escapeHtml(needLabel(id))}</button>`)
+        .join('')}</div>`
+    return
+  }
+
+  const result = smartSearch(state.products, query)
+  if (result.emergency) {
+    box.innerHTML = urgentHtml()
+    return
+  }
+  const { groups, products, ask, needs } = result
+  // The best answers first, then a taste of each alternative.
+  const rows = groups
+    .slice(0, 3)
+    .map((group, i) => {
+      const items = group.products.slice(0, groups.length === 1 ? 6 : i ? 2 : 3).map(suggestItem).join('')
+      const title = groups.length > 1 || needs.length ? `<p class="suggest-group">${escapeHtml(groupTitle(group))}</p>` : ''
+      return title + items
+    })
+    .join('')
+  const missing = ask
+    ? `<p class="suggest-group">${escapeHtml(t('search.missing', { name: ask }))}</p>`
+    : ''
+  box.innerHTML = products.length
+    ? `${missing}${rows}<button type="submit" class="suggest-all">${escapeHtml(t('store.seeResults', { n: products.length }))}</button>`
+    : `<div class="suggest-empty">${missing || `<p>${escapeHtml(t('shop.empty'))}</p>`}${askLink(query)}</div>`
 }
 
 /* -- Cart + WhatsApp order -- */
@@ -900,6 +1058,16 @@ function wireShop() {
     })
   })
 
+  // Product links in the page text open the product window; without JavaScript they still work.
+  document.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return
+    const slug = event.target.closest('[data-product-link]')?.dataset.productLink
+    const product = slug && state.products.find((p) => p.slug === slug)
+    if (!product) return
+    event.preventDefault()
+    openProduct(product.id)
+  })
+
   const search = $('[data-shop-search]')
   const form = $('[data-search-form]')
   let searchTimer = 0
@@ -918,12 +1086,16 @@ function wireShop() {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     const box = $('[data-search-suggest]')
     if (box.hidden) return
-    const stops = [search, ...box.querySelectorAll('button')]
+    const stops = [search, ...box.querySelectorAll('button, a')]
     const next = stops.indexOf(document.activeElement) + (event.key === 'ArrowDown' ? 1 : -1)
     event.preventDefault()
     stops[(next + stops.length) % stops.length].focus()
   })
   document.addEventListener('click', (event) => {
+    const need = event.target.closest('[data-need]')?.dataset.need
+    const attempt = need ? needLabel(need) : event.target.closest('[data-try]')?.dataset.try
+    if (attempt && state.catalogReady) return openListing({ query: attempt })
+
     const hit = event.target.closest('[data-suggest]')
     if (hit) {
       hideSuggestions()
@@ -1081,6 +1253,7 @@ export async function initShop() {
   wireShop()
   wireCart()
   refreshShopUi()
+  initDeck()
   maybeShowBotNudge()
   onLangChange(refreshShopUi)
 
@@ -1093,6 +1266,9 @@ export async function initShop() {
     state.catalogReady = true
     refreshShopUi()
     applyDeepLink()
+    // Read the catalog once while the page is idle, so the first search is instant.
+    const idle = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 1200))
+    idle(() => smartSearch(state.products, 'panadol'))
   } catch (err) {
     console.error(err)
     $('[data-shop-grid]').innerHTML = `<p class="shop-status">${escapeHtml(t('shop.error'))}</p>`

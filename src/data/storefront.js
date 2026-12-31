@@ -171,7 +171,7 @@ export const SHELVES = [
   {
     id: 'under100',
     pick: (all) =>
-      varied(all.filter((p) => p.categorySlug === 'skincare' && p.price >= 25 && p.price <= 100)),
+      varied(all.filter((p) => p.categorySlug === 'skincare' && p.price >= 25 && p.price <= 100 && !/cotton/i.test(p.title))),
     listing: { maxPrice: 100 },
   },
   {
@@ -186,7 +186,7 @@ export const SHELVES = [
   },
   {
     id: 'baby',
-    pick: (all) => varied(all.filter(inSub('baby-care')), 14, 1),
+    pick: (all) => varied(all.filter((p) => inSub('baby-care')(p) && !/\baxe\b/i.test(p.title)), 14, 1),
     listing: { category: 'mother-baby', subcategory: 'baby-care' },
   },
 ]

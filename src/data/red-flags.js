@@ -224,6 +224,18 @@ export const RED_FLAGS = [
   },
 ]
 
+/** The same emergencies typed in Franco (Arabic in Latin letters). Spellings vary, so these are patterns. */
+const FRANCO_FLAGS = [
+  ['chest-pain', /\b(waga3|wag3|wga3|alam|alm|waja3)( f| fe| fi| fel| el| al)* ?(el|al)?(sadr|9adr|sedr|sidr|sader)|\b(azma|2azma) (2albeya|albeya|qalbeya)|\bzab7a/],
+  ['breathing', /\b(mesh|msh|mish|mosh) ?(2ader|ader|adra|2adra|qader|3aref|3arfa) ?(atnaf|atnfs|2atnaf|a5od nafas)|\b(dee2|di2|de2|dee'?) ?(fel |el )?(tanaf|nafas)|\be?5tena2|\be?khtena2/],
+  ['stroke', /\b(galta|galtah|jalta|shalal)\b|\bsakta (dema|qalb|2alb)/],
+  ['overdose', /\b(tasamom|tasammom)\b|\bgor3a (zayda|zyada)|\b(bala3|bala3t|bl3t) (samm|som|7oboob kteer)/],
+  ['suicidality', /\b(3ayez|3ayz|3ayza|3awez|3awz|3awza|nefsy|nefsi) (amoot|amot|amout)\b|\be?nte7ar|\ba?mawet nafsy/],
+  ['severe-bleeding', /\b(nazeef|nazif) (shedeed|shdeed|gamed)|\bdam keteer/],
+  ['unconscious', /\b(o8ma|oghma|ughma) 3aleh|\bfa2ed el ?wa3y|\bmesh beyrod/],
+  ['seizure', /\b(tashanog|tashanogat|nobet sar3|nobet 9ar3)\b/],
+]
+
 function normalize(text) {
   return String(text || '')
     .toLowerCase()
@@ -251,5 +263,7 @@ export function matchRedFlag(text) {
       if (q === tNorm || q.includes(tNorm)) return flag
     }
   }
+  const franco = FRANCO_FLAGS.find(([, pattern]) => pattern.test(q))
+  if (franco) return RED_FLAGS.find((flag) => flag.id === franco[0])
   return null
 }

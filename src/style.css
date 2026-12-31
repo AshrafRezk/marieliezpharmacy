@@ -767,8 +767,7 @@ button.chip-cta {
   isolation: isolate;
   overflow: hidden;
   margin-top: var(--space-10);
-  padding: var(--space-5) var(--space-4) 3.15rem;
-  min-height: 12.5rem;
+  padding: var(--space-5) var(--space-4);
   border-radius: var(--radius-xl);
   background: var(--emergency-stage-bg);
   box-shadow:
@@ -786,52 +785,33 @@ button.chip-cta {
   animation: emergency-pulse 6s var(--ease-out) infinite;
 }
 
+/* Urgent items lead: on top on phones, first in line on wider screens */
 .emergency-compare {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
-  align-items: end;
+  gap: var(--space-5);
 }
 
 .emergency-lane {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
   min-width: 0;
 }
 
 .emergency-lane-cos {
-  padding-right: 0.4rem;
-  border-right: 1px solid var(--emergency-lane-border);
-}
-
-.emergency-lane-urgent {
-  padding-left: 0.4rem;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--emergency-lane-border);
 }
 
 .emergency-lane-label {
-  margin: 0;
-  padding: 0 0.1rem;
-  font-size: 0.58rem;
+  margin: 0 0 var(--space-3);
+  font-size: 0.85rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  line-height: 1.25;
   color: var(--emergency-lane-label);
 }
 
 .emergency-lane-urgent .emergency-lane-label {
   color: var(--emergency-lane-urgent-label);
-  letter-spacing: 0.04em;
-  text-transform: none;
-  font-weight: 650;
-  line-height: 1.25;
-}
-
-.emergency-lane-urgent .emergency-products {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem 0.4rem;
 }
 
 .emergency-products {
@@ -839,28 +819,42 @@ button.chip-cta {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.35rem;
-  align-items: end;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-2);
 }
 
 .emergency-products li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
   min-width: 0;
   text-align: center;
 }
 
+.emergency-products a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
 .emergency-products img {
+  transition: translate 0.3s var(--ease-out);
+}
+
+.emergency-products a:hover img {
+  translate: 0 -4px;
+}
+
+.emergency-products a:hover span {
+  text-decoration: underline;
+}
+
+.emergency-products img {
+  display: block;
   width: 100%;
-  max-width: 3.4rem;
-  aspect-ratio: 1;
   height: auto;
+  aspect-ratio: 1;
+  padding: 8%;
   object-fit: contain;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.94);
+  border-radius: 14px;
+  background: #fff;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
 }
 
@@ -870,7 +864,6 @@ button.chip-cta {
 }
 
 .emergency-lane-urgent .emergency-products img {
-  max-width: 4rem;
   box-shadow:
     0 0 0 1px rgba(160, 210, 255, 0.28),
     0 10px 24px rgba(60, 130, 210, 0.35);
@@ -878,51 +871,16 @@ button.chip-cta {
 
 .emergency-products span {
   display: block;
-  width: 100%;
-  font-size: 0.58rem;
+  margin-top: var(--space-2);
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  line-height: 1.2;
+  line-height: 1.25;
   color: var(--emergency-product-name);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
 }
 
 .emergency-lane-urgent .emergency-products span {
   color: var(--emergency-product-name-urgent);
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  text-overflow: ellipsis;
-}
-
-.emergency-stage-badge {
-  position: absolute;
-  left: 50%;
-  bottom: 0.85rem;
-  transform: translateX(-50%);
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 0.65rem 0.3rem 0.4rem;
-  border-radius: 7px;
-  background: #f5d000;
-  color: #12100a;
-  font-size: 0.62rem;
-  font-weight: 750;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.emergency-stage-badge svg {
-  width: 0.9rem;
-  height: 0.9rem;
 }
 
 .emergency-actions {
@@ -3297,33 +3255,38 @@ html[dir="rtl"] .bot-send-btn svg {
   }
 
   .emergency-stage {
-    min-height: 15rem;
-    padding: var(--space-7) var(--space-6) 3.4rem;
+    padding: var(--space-8);
   }
 
+  /* 4 urgent items beside 3 cosmetics. Each basis is that lane's gaps and padding,
+     so the space left is shared per product and they all come out the same size. */
   .emergency-compare {
-    gap: var(--space-6);
+    display: flex;
+    gap: var(--space-8);
   }
 
-  .emergency-lane-label {
-    font-size: 0.62rem;
+  .emergency-lane-urgent {
+    flex: 4 1 calc(3 * var(--space-4));
+  }
+
+  .emergency-lane-cos {
+    flex: 3 1 calc(2 * var(--space-4) + var(--space-8));
+    padding-block: 0;
+    padding-inline-start: var(--space-8);
+    border-top: 0;
+    border-inline-start: 1px solid var(--emergency-lane-border);
+  }
+
+  .emergency-lane-cos .emergency-products {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .emergency-products {
-    gap: 0.55rem;
-  }
-
-  .emergency-products img {
-    max-width: 4.5rem;
-  }
-
-  .emergency-lane-urgent .emergency-products img {
-    max-width: 5rem;
+    column-gap: var(--space-4);
   }
 
   .emergency-products span {
-    font-size: 0.68rem;
-    white-space: normal;
+    font-size: 0.85rem;
   }
 
   .btn {
@@ -3544,10 +3507,6 @@ html[data-theme="light"] .emergency-lane-urgent .emergency-products img {
     0 6px 16px rgba(14, 116, 144, 0.14);
 }
 
-html[data-theme="light"] .emergency-stage-badge {
-  box-shadow: 0 6px 18px rgba(11, 31, 27, 0.12);
-}
-
 html[data-theme="light"] .brand-logos img {
   opacity: 1;
 }
@@ -3573,15 +3532,6 @@ html[data-theme="light"] .bot-panel {
   color: var(--md-sys-color-on-surface);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-}
-
-/* Move emergency badge visually toward critical care column on wider screens */
-@media (min-width: 720px) {
-  .emergency-stage-badge {
-    left: auto;
-    right: 12%;
-    transform: none;
-  }
 }
 
 /* -- Location permission help modal -- */

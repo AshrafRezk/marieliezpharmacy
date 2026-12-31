@@ -1,5 +1,6 @@
-import { isKnownIngredientQuery } from './data/product-enrichment.js'
 import { ARABIC_VARIANTS, FRENCH_ALIASES, SEARCH_ALIASES } from './data/search-aliases.js'
+
+/* Product search for shoppers lives in smart-search.js. This file serves the symptom bot. */
 
 const DIACRITICS = /[\u064B-\u065F\u0670]/g
 
@@ -212,65 +213,6 @@ export function scoreProduct(product, terms, primaryTerms = []) {
   }
 
   return score
-}
-
-function isStrongBrandQuery(query, brandHits) {
-  if (!brandHits.length) return false
-  const q = normalizeText(query)
-  if (!q || q.length < 2) return false
-  // Ingredient searches must stay broad (alternatives across brands)
-  if (isKnownIngredientQuery(q)) return false
-  const exact = brandHits.some(({ p }) => {
-    const b = normalizeText(p.brand || '')
-    if (!b) return false
-    if (b === q) return true
-    if (q.includes(' ') && b.startsWith(q)) return true
-    if (!q.includes(' ') && q.length >= 3 && b.startsWith(`${q} `)) return true
-    return false
-  })
-  return exact
-}
-
-/**
- * Filter + rank products for cognitive bilingual search.
- * @param {object[]} products
- * @param {string} query
- * @param {{ category?: string }} [opts]
- */
-export function searchProducts(products, query, opts = {}) {
-  const category = opts.category || 'all'
-  const q = query.trim()
-  const expanded = q ? expandQuery(q) : { primary: [], all: [] }
-
-  const pool = products.filter((p) => {
-    if (category !== 'all' && p.categorySlug !== category) return false
-    return true
-  })
-
-  if (!expanded.all.length) return pool
-
-  const scored = pool
-    .map((p) => ({ p, score: scoreProduct(p, expanded.all, expanded.primary) }))
-    .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score || a.p.title.localeCompare(b.p.title))
-
-  const qNorm = normalizeText(q)
-  const brandHits = scored.filter(({ p }) => {
-    const b = normalizeText(p.brand || '')
-    if (!b) return false
-    if (b === qNorm) return true
-    // Prefix of a longer brand name: "eva" → "eva skin clinic", "bath & body" → "…"
-    if (qNorm.includes(' ') && b.startsWith(qNorm)) return true
-    if (!qNorm.includes(' ') && qNorm.length >= 3 && b.startsWith(`${qNorm} `)) return true
-    return false
-  })
-
-  // When the query is clearly a brand/company name, don't flood with weak token matches
-  if (isStrongBrandQuery(q, brandHits)) {
-    return brandHits.map(({ p }) => p)
-  }
-
-  return scored.map(({ p }) => p)
 }
 
 /**
